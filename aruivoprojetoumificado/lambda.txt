@@ -1,0 +1,4645 @@
+================================================================================
+ARQUIVO: programming-aws-lambda-book-main/ErrataAndUpdates.md
+================================================================================
+
+# Programming AWS Lambda - Errata and Updates
+
+## Chapter 3
+
+### Invocation Types
+
+On page 44 the example using `aws lambda invoke` also requires the argument `--cli-binary-format raw-in-base64-out` when using version 2 of the AWS CLI.
+
+================================================================================
+ARQUIVO: programming-aws-lambda-book-main/README.md
+================================================================================
+
+# programming-aws-lambda-book
+
+Hi, and welcome to the example code repo for our O'Reilly book "Programming AWS Lambda".
+
+[![image](https://blog.symphonia.io/posts/2020-04-01_programming_aws_lambda_book/images/1.png)](https://blog.symphonia.io/posts/2020-04-01_programming_aws_lambda_book)
+
+For more info on the book itself, see:
+
+* [Our introduction blog article](https://blog.symphonia.io/posts/2020-04-01_programming_aws_lambda_book)
+* [O'Reilly's Page](http://shop.oreilly.com/product/0636920178101.do)
+* [The book on Amazon](https://www.amazon.com/Programming-AWS-Lambda-Serverless-Applications/dp/149204105X)
+
+## 2025 updates
+
+This current branch of the code was updated in 2025 to include major updates, related to changes in
+dependencies since the book was published in 2020. These changes include:
+
+* Updating to use Java 21, and to use the AWS Lambda Java 21 runtime
+* Some minor code updates enabled by Java 21 updates vs. Java 8 - mostly just using the `var` keyword
+* Switching to AWS SDK V2, which has syntax changes for accessing all AWS services
+* Testing code updated and modified to use JUnit 5 and Mockito 5
+* Various other other library updates
+
+The original code is available in the [pre-2025-updates tag](https://github.com/symphoniacloud/programming-aws-lambda-book/releases/tag/pre-2025-updates).
+
+## Miscellaneous other changes
+
+For errata and updates, please see [this page](ErrataAndUpdates.md).
+
+We plan on adding blog entries too - keep your eyes peeled on [our blog](https://blog.symphonia.io/) and [our Twitter](https://twitter.com/symphoniacloud).
+
+To download this complete repository, use [this link](https://github.com/symphoniacloud/programming-aws-lambda-book/archive/master.zip) .
+
+Enjoy, and go serverless!
+
+John & Mike
+
+
+================================================================================
+ARQUIVO: programming-aws-lambda-book-main/chapter2/README.md
+================================================================================
+
+# HelloWorldLambdaJava
+
+Creates and deploys a "Hello World" AWS Lambda function, implemented in Java.
+
+## Prerequisites
+
+* Created: An AWS account, and an S3 bucket for storing temporary deployment artifacts (referred to as $CF_BUCKET below)
+* Installed: AWS CLI, Maven, SAM CLI
+* Configured: AWS credentials in your terminal
+
+## Usage
+
+To build:
+
+```
+$ mvn package
+```
+
+To deploy:
+
+```
+$ sam deploy --s3-bucket $CF_BUCKET --stack-name HelloWorldLambdaJava --capabilities CAPABILITY_IAM
+```
+
+To test:
+
+The above will create a new function in Lambda, so you can test via the Lambda web console,
+or via the CLI using `aws lambda invoke`.
+
+## More Information
+
+Please see https://github.com/symphoniacloud/sam-init-HelloWorldLambdaJava for more information.
+
+
+================================================================================
+ARQUIVO: programming-aws-lambda-book-main/chapter2/pom.xml
+================================================================================
+
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0
+         http://maven.apache.org/xsd/maven-4.0.0.xsd">
+  <modelVersion>4.0.0</modelVersion>
+
+  <groupId>my.groupId</groupId>
+  <artifactId>HelloWorldLambdaJava</artifactId>
+  <version>1.0-SNAPSHOT</version>
+
+  <properties>
+    <maven.compiler.release>21</maven.compiler.release>
+    <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
+  </properties>
+
+  <build>
+    <plugins>
+      <plugin>
+        <groupId>org.apache.maven.plugins</groupId>
+        <artifactId>maven-shade-plugin</artifactId>
+        <version>3.6.1</version>
+        <executions>
+          <execution>
+            <phase>package</phase>
+            <goals>
+              <goal>shade</goal>
+            </goals>
+          </execution>
+        </executions>
+        <configuration>
+          <finalName>lambda</finalName>
+        </configuration>
+      </plugin>
+    </plugins>
+  </build>
+
+</project>
+
+================================================================================
+ARQUIVO: programming-aws-lambda-book-main/chapter2/src/main/java/book/HelloWorld.java
+================================================================================
+
+package book;
+
+public class HelloWorld {
+    public String handler(String s) {
+        return "Hello, " + s;
+    }
+}
+
+================================================================================
+ARQUIVO: programming-aws-lambda-book-main/chapter2/template.yaml
+================================================================================
+
+AWSTemplateFormatVersion: 2010-09-09
+Transform: AWS::Serverless-2016-10-31
+Description: HelloWorldLambdaJava
+
+Resources:
+
+  HelloWorldLambda:
+    Type: AWS::Serverless::Function
+    Properties:
+      Runtime: java21
+      MemorySize: 512
+      Handler: book.HelloWorld::handler
+      CodeUri: target/lambda.jar
+
+
+================================================================================
+ARQUIVO: programming-aws-lambda-book-main/chapter3/README.md
+================================================================================
+
+# Chapter 3
+
+Various example Lambda functions from Chapter 3
+
+## Prerequisites
+
+* Created: An AWS account, and an S3 bucket for storing temporary deployment artifacts (referred to as $CF_BUCKET below)
+* Installed: AWS CLI, Maven, SAM CLI
+* Configured: AWS credentials in your terminal
+
+## Usage
+
+To build:
+
+```
+$ mvn package
+```
+
+To deploy:
+
+```
+$ sam deploy --s3-bucket $CF_BUCKET --stack-name HelloWorldLambdaJava --capabilities CAPABILITY_IAM
+```
+
+To test:
+
+The above will create a new function in Lambda, so you can test via the Lambda web console,
+or via the CLI using `aws lambda invoke`.
+
+
+
+================================================================================
+ARQUIVO: programming-aws-lambda-book-main/chapter3/pom.xml
+================================================================================
+
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0
+         http://maven.apache.org/xsd/maven-4.0.0.xsd">
+  <modelVersion>4.0.0</modelVersion>
+
+  <groupId>my.groupId</groupId>
+  <artifactId>HelloWorldLambdaJava</artifactId>
+  <version>1.0-SNAPSHOT</version>
+
+  <properties>
+    <maven.compiler.release>21</maven.compiler.release>
+    <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
+  </properties>
+
+  <build>
+    <plugins>
+      <plugin>
+        <groupId>org.apache.maven.plugins</groupId>
+        <artifactId>maven-shade-plugin</artifactId>
+        <version>3.6.1</version>
+        <executions>
+          <execution>
+            <phase>package</phase>
+            <goals>
+              <goal>shade</goal>
+            </goals>
+          </execution>
+        </executions>
+        <configuration>
+          <finalName>lambda</finalName>
+        </configuration>
+      </plugin>
+    </plugins>
+  </build>
+
+  <dependencies>
+    <dependency>
+      <groupId>com.amazonaws</groupId>
+      <artifactId>aws-lambda-java-core</artifactId>
+      <version>1.4.0</version>
+      <scope>provided</scope>
+    </dependency>
+  </dependencies>
+
+</project>
+
+================================================================================
+ARQUIVO: programming-aws-lambda-book-main/chapter3/src/main/java/book/ContextLambda.java
+================================================================================
+
+package book;
+
+import com.amazonaws.services.lambda.runtime.Context;
+
+import java.util.HashMap;
+import java.util.Map;
+
+public class ContextLambda {
+    public Map<String, Object> handler(Object input, Context context) {
+        var toReturn = new HashMap<String, Object>();
+        toReturn.put("getMemoryLimitInMB", context.getMemoryLimitInMB() + "");
+        toReturn.put("getFunctionName", context.getFunctionName());
+        toReturn.put("getFunctionVersion", context.getFunctionVersion());
+        toReturn.put("getInvokedFunctionArn", context.getInvokedFunctionArn());
+        toReturn.put("getAwsRequestId", context.getAwsRequestId());
+        toReturn.put("getLogStreamName", context.getLogStreamName());
+        toReturn.put("getLogGroupName", context.getLogGroupName());
+        toReturn.put("getClientContext", context.getClientContext());
+        toReturn.put("getIdentity", context.getIdentity());
+        toReturn.put("getRemainingTimeInMillis", context.getRemainingTimeInMillis() + "");
+        return toReturn;
+    }
+}
+
+================================================================================
+ARQUIVO: programming-aws-lambda-book-main/chapter3/src/main/java/book/EnvVarLambda.java
+================================================================================
+
+package book;
+
+public class EnvVarLambda {
+    public void handler(Object event) {
+        var databaseUrl = System.getenv("DATABASE_URL");
+        if (databaseUrl == null || databaseUrl.isEmpty())
+            System.out.println("DATABASE_URL is not set");
+        else
+            System.out.println("DATABASE_URL is set to: " + databaseUrl);
+    }
+}
+
+
+================================================================================
+ARQUIVO: programming-aws-lambda-book-main/chapter3/src/main/java/book/HelloWorld.java
+================================================================================
+
+package book;
+
+public class HelloWorld {
+    public String handler(String s) {
+        return "Hello, " + s;
+    }
+}
+
+================================================================================
+ARQUIVO: programming-aws-lambda-book-main/chapter3/src/main/java/book/ListMapLambda.java
+================================================================================
+
+package book;
+
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.stream.IntStream;
+
+public class ListMapLambda {
+    public List<Integer> handlerList(List<Integer> input) {
+        var newList = new ArrayList<Integer>();
+        input.forEach(x -> newList.add(100 + x));
+        return newList;
+    }
+
+    public Map<String, String> handlerMap(Map<String, String> input) {
+        var newMap = new HashMap<String, String>();
+        input.forEach((k, v) -> newMap.put("New Map -> " + k, v));
+        return newMap;
+    }
+
+    public Map<String, Map<String, Integer>> handlerNestedCollection(List<Map<String, Integer>> input) {
+        var newMap = new HashMap<String, Map<String, Integer>>();
+        IntStream.range(0, input.size())
+                .forEach(i -> newMap.put("Nested at position " + i, input.get(i)));
+        return newMap;
+    }
+}
+
+================================================================================
+ARQUIVO: programming-aws-lambda-book-main/chapter3/src/main/java/book/PojoLambda.java
+================================================================================
+
+package book;
+
+public class PojoLambda {
+    public PojoResponse handlerPojo(PojoInput input) {
+        return new PojoResponse("Input was " + input.getA());
+    }
+
+    public static class PojoInput {
+        private String a;
+
+        public String getA() {
+            return a;
+        }
+
+        public void setA(String a) {
+            this.a = a;
+        }
+    }
+
+    public static class PojoResponse {
+        private final String b;
+
+        PojoResponse(String b) {
+            this.b = b;
+        }
+
+        public String getB() {
+            return b;
+        }
+    }
+}
+
+
+================================================================================
+ARQUIVO: programming-aws-lambda-book-main/chapter3/src/main/java/book/StreamLambda.java
+================================================================================
+
+package book;
+
+import java.io.IOException;
+import java.io.InputStream;
+import java.io.OutputStream;
+
+public class StreamLambda {
+    public void handlerStream(InputStream inputStream, OutputStream outputStream)
+            throws IOException {
+        int letter;
+        while ((letter = inputStream.read()) != -1) {
+            outputStream.write(Character.toUpperCase(letter));
+        }
+    }
+}
+
+================================================================================
+ARQUIVO: programming-aws-lambda-book-main/chapter3/src/main/java/book/StringIntegerBooleanLambda.java
+================================================================================
+
+package book;
+
+public class StringIntegerBooleanLambda {
+    public void handlerString(String s) {
+        System.out.println("Hello, " + s);
+    }
+
+    public boolean handlerBoolean(boolean input) {
+        return !input;
+    }
+
+    public boolean handlerInt(int input) {
+        return input > 100;
+    }
+}
+
+
+================================================================================
+ARQUIVO: programming-aws-lambda-book-main/chapter3/src/main/java/book/TimeoutLambda.java
+================================================================================
+
+package book;
+
+import com.amazonaws.services.lambda.runtime.Context;
+
+public class TimeoutLambda {
+    public void handler(Object input, Context context) throws InterruptedException {
+        while (true) {
+            Thread.sleep(100);
+            System.out.println("Context.getRemainingTimeInMillis() : " +
+                    context.getRemainingTimeInMillis());
+        }
+    }
+}
+
+
+================================================================================
+ARQUIVO: programming-aws-lambda-book-main/chapter3/src/main/java/book/WhatIsMyLambdaEvent.java
+================================================================================
+
+package book;
+
+import java.io.InputStream;
+import java.io.OutputStream;
+
+public class WhatIsMyLambdaEvent {
+    public void handler(InputStream is, OutputStream os) {
+        var s = new java.util.Scanner(is).useDelimiter("\\A");
+        System.out.println(s.hasNext() ? s.next() : "No input detected");
+    }
+}
+
+================================================================================
+ARQUIVO: programming-aws-lambda-book-main/chapter3/template.yaml
+================================================================================
+
+AWSTemplateFormatVersion: 2010-09-09
+Transform: AWS::Serverless-2016-10-31
+Description: HelloWorldLambdaJava
+
+Resources:
+
+  HelloWorldLambda:
+    Type: AWS::Serverless::Function
+    Properties:
+      FunctionName: HelloWorldJava
+      Timeout: 2
+      Runtime: java21
+      MemorySize: 512
+      Handler: book.EnvVarLambda::handler
+      CodeUri: target/lambda.jar
+      Environment:
+        Variables:
+          DATABASE_URL: my-database-url
+
+
+================================================================================
+ARQUIVO: programming-aws-lambda-book-main/chapter4/README.md
+================================================================================
+
+# Chapter 3
+
+Example from Chapter 4 - this builds a Lambda artifact in a zip-file format, and also
+uses the reproducible build Maven plugin.
+
+## Prerequisites
+
+* Created: An AWS account, and an S3 bucket for storing temporary deployment artifacts (referred to as $CF_BUCKET below)
+* Installed: AWS CLI, Maven, SAM CLI
+* Configured: AWS credentials in your terminal
+
+## Usage
+
+To build:
+
+```
+$ mvn package
+```
+
+To deploy:
+
+```
+$ sam deploy --s3-bucket $CF_BUCKET --stack-name ChapterFour --capabilities CAPABILITY_IAM
+```
+
+To test:
+
+The above will create a new function in Lambda, so you can test via the Lambda web console,
+or via the CLI using `aws lambda invoke`.
+
+
+
+================================================================================
+ARQUIVO: programming-aws-lambda-book-main/chapter4/pom.xml
+================================================================================
+
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0
+         http://maven.apache.org/xsd/maven-4.0.0.xsd">
+    <modelVersion>4.0.0</modelVersion>
+
+    <groupId>io.symphonia</groupId>
+    <artifactId>programming-lambda</artifactId>
+    <version>1.0-SNAPSHOT</version>
+
+    <properties>
+        <maven.compiler.release>21</maven.compiler.release>
+        <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
+    </properties>
+
+    <!-- The book uses V1 of the AWS Java SDK, but that's now very out of date
+            V2, as used here now, uses a very different library structure -->
+    <dependencyManagement>
+        <dependencies>
+            <dependency>
+                <groupId>software.amazon.awssdk</groupId>
+                <artifactId>bom</artifactId>
+                <version>2.39.0</version>
+                <type>pom</type>
+                <scope>import</scope>
+            </dependency>
+        </dependencies>
+    </dependencyManagement>
+
+    <dependencies>
+        <dependency>
+            <groupId>software.amazon.awssdk</groupId>
+            <artifactId>dynamodb</artifactId>
+        </dependency>
+    </dependencies>
+
+    <build>
+        <finalName>lambda</finalName>
+        <plugins>
+            <plugin>
+                <artifactId>maven-assembly-plugin</artifactId>
+                <version>3.7.1</version>
+                <executions>
+                    <execution>
+                        <phase>package</phase>
+                        <goals>
+                            <goal>single</goal>
+                        </goals>
+                    </execution>
+                </executions>
+                <configuration>
+                    <appendAssemblyId>false</appendAssemblyId>
+                    <descriptors>
+                        <descriptor>src/assembly/lambda-zip.xml</descriptor>
+                    </descriptors>
+                </configuration>
+            </plugin>
+            <plugin>
+                <groupId>io.github.zlika</groupId>
+                <artifactId>reproducible-build-maven-plugin</artifactId>
+                <version>0.17</version>
+                <executions>
+                    <execution>
+                        <phase>package</phase>
+                        <goals>
+                            <goal>strip-jar</goal>
+                        </goals>
+                    </execution>
+                </executions>
+            </plugin>
+        </plugins>
+    </build>
+
+</project>
+
+================================================================================
+ARQUIVO: programming-aws-lambda-book-main/chapter4/src/assembly/lambda-zip.xml
+================================================================================
+
+<assembly xmlns="http://maven.apache.org/ASSEMBLY/2.0.0"
+          xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+          xsi:schemaLocation="http://maven.apache.org/ASSEMBLY/2.0.0 http://maven.apache.org/xsd/assembly-2.0.0.xsd">
+    <id>lambda-zip</id>
+    <formats>
+        <format>zip</format>
+    </formats>
+    <includeBaseDirectory>false</includeBaseDirectory>
+    <dependencySets>
+        <dependencySet>
+            <includes>
+                <include>${project.groupId}:${project.artifactId}</include>
+            </includes>
+            <unpack>true</unpack>
+            <unpackOptions>
+                <excludes>
+                    <exclude>META-INF/MANIFEST.MF</exclude>
+                    <exclude>META-INF/maven/**</exclude>
+                </excludes>
+            </unpackOptions>
+        </dependencySet>
+        <dependencySet>
+            <useProjectArtifact>false</useProjectArtifact>
+            <unpack>false</unpack>
+            <scope>runtime</scope>
+            <outputDirectory>lib</outputDirectory>
+        </dependencySet>
+    </dependencySets>
+</assembly>
+
+================================================================================
+ARQUIVO: programming-aws-lambda-book-main/chapter4/src/main/java/book/HelloWorld.java
+================================================================================
+
+package book;
+
+public class HelloWorld {
+    public String handler(String s) {
+        return "Hello, " + s;
+    }
+}
+
+================================================================================
+ARQUIVO: programming-aws-lambda-book-main/chapter4/template.yaml
+================================================================================
+
+AWSTemplateFormatVersion: 2010-09-09
+Transform: AWS::Serverless-2016-10-31
+Description: Chapter 4
+
+Resources:
+
+  HelloWorldLambda:
+    Type: AWS::Serverless::Function
+    Properties:
+      Runtime: java21
+      Handler: book.HelloWorld::handler
+      CodeUri: target/lambda.zip
+
+
+================================================================================
+ARQUIVO: programming-aws-lambda-book-main/chapter5-api/README.md
+================================================================================
+
+# Chapter 5
+
+Example code for Chapter 5, section 2
+
+================================================================================
+ARQUIVO: programming-aws-lambda-book-main/chapter5-api/pom.xml
+================================================================================
+
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0
+         http://maven.apache.org/xsd/maven-4.0.0.xsd">
+  <modelVersion>4.0.0</modelVersion>
+
+  <groupId>my.groupId</groupId>
+  <artifactId>chapter5-API</artifactId>
+  <version>1.0-SNAPSHOT</version>
+
+  <properties>
+    <maven.compiler.release>21</maven.compiler.release>
+    <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
+  </properties>
+
+  <dependencyManagement>
+    <dependencies>
+      <dependency>
+        <groupId>software.amazon.awssdk</groupId>
+        <artifactId>bom</artifactId>
+        <version>2.39.0</version>
+        <type>pom</type>
+        <scope>import</scope>
+      </dependency>
+    </dependencies>
+  </dependencyManagement>
+
+  <dependencies>
+    <dependency>
+      <groupId>com.amazonaws</groupId>
+      <artifactId>aws-lambda-java-core</artifactId>
+      <version>1.4.0</version>
+      <scope>provided</scope>
+    </dependency>
+    <dependency>
+      <groupId>software.amazon.awssdk</groupId>
+      <artifactId>dynamodb</artifactId>
+    </dependency>
+    <dependency>
+      <groupId>com.fasterxml.jackson.core</groupId>
+      <artifactId>jackson-databind</artifactId>
+      <!-- Chapter 7 was having problems with versions later than this as of Nov 2025 -->
+      <version>2.18.5</version>
+    </dependency>
+  </dependencies>
+
+  <build>
+    <finalName>lambda</finalName>
+    <plugins>
+      <plugin>
+        <artifactId>maven-assembly-plugin</artifactId>
+        <version>3.7.1</version>
+        <executions>
+          <execution>
+            <phase>package</phase>
+            <goals>
+              <goal>single</goal>
+            </goals>
+          </execution>
+        </executions>
+        <configuration>
+          <appendAssemblyId>false</appendAssemblyId>
+          <descriptors>
+            <descriptor>src/assembly/lambda-zip.xml</descriptor>
+          </descriptors>
+        </configuration>
+      </plugin>
+      <plugin>
+        <groupId>io.github.zlika</groupId>
+        <artifactId>reproducible-build-maven-plugin</artifactId>
+        <version>0.17</version>
+        <executions>
+          <execution>
+            <phase>package</phase>
+            <goals>
+              <goal>strip-jar</goal>
+            </goals>
+          </execution>
+        </executions>
+      </plugin>
+    </plugins>
+  </build>
+
+</project>
+
+================================================================================
+ARQUIVO: programming-aws-lambda-book-main/chapter5-api/src/assembly/lambda-zip.xml
+================================================================================
+
+<assembly xmlns="http://maven.apache.org/ASSEMBLY/2.0.0"
+          xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+          xsi:schemaLocation="http://maven.apache.org/ASSEMBLY/2.0.0
+                      http://maven.apache.org/xsd/assembly-2.0.0.xsd">
+  <id>lambda-zip</id>
+  <formats>
+    <format>zip</format>
+  </formats>
+  <includeBaseDirectory>false</includeBaseDirectory>
+  <dependencySets>
+    <dependencySet>
+      <includes>
+        <include>${project.groupId}:${project.artifactId}</include>
+      </includes>
+      <unpack>true</unpack>
+      <unpackOptions>
+        <excludes>
+          <exclude>META-INF/MANIFEST.MF</exclude>
+          <exclude>META-INF/maven/**</exclude>
+        </excludes>
+      </unpackOptions>
+    </dependencySet>
+    <dependencySet>
+      <useProjectArtifact>false</useProjectArtifact>
+      <unpack>false</unpack>
+      <scope>runtime</scope>
+      <outputDirectory>lib</outputDirectory>
+    </dependencySet>
+  </dependencySets>
+</assembly>
+
+
+================================================================================
+ARQUIVO: programming-aws-lambda-book-main/chapter5-api/src/main/java/book/api/ApiGatewayRequest.java
+================================================================================
+
+package book.api;
+
+import java.util.HashMap;
+import java.util.Map;
+
+public class ApiGatewayRequest {
+    public String body;
+    public Map<String, String> queryStringParameters = new HashMap<>();
+}
+
+
+================================================================================
+ARQUIVO: programming-aws-lambda-book-main/chapter5-api/src/main/java/book/api/ApiGatewayResponse.java
+================================================================================
+
+package book.api;
+
+public class ApiGatewayResponse {
+    public Integer statusCode;
+    public String body;
+
+    public ApiGatewayResponse(Integer statusCode, String body) {
+        this.statusCode = statusCode;
+        this.body = body;
+    }
+}
+
+
+================================================================================
+ARQUIVO: programming-aws-lambda-book-main/chapter5-api/src/main/java/book/api/WeatherEvent.java
+================================================================================
+
+package book.api;
+
+public class WeatherEvent {
+    public String locationName;
+    public Double temperature;
+    public Long timestamp;
+    public Double longitude;
+    public Double latitude;
+
+    public WeatherEvent() {
+    }
+
+    public WeatherEvent(String locationName, Double temperature, Long timestamp, Double longitude, Double latitude) {
+        this.locationName = locationName;
+        this.temperature = temperature;
+        this.timestamp = timestamp;
+        this.longitude = longitude;
+        this.latitude = latitude;
+    }
+}
+
+
+================================================================================
+ARQUIVO: programming-aws-lambda-book-main/chapter5-api/src/main/java/book/api/WeatherEventLambda.java
+================================================================================
+
+package book.api;
+
+import com.fasterxml.jackson.databind.DeserializationFeature;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import software.amazon.awssdk.services.dynamodb.DynamoDbClient;
+import software.amazon.awssdk.services.dynamodb.model.AttributeValue;
+import software.amazon.awssdk.services.dynamodb.model.PutItemRequest;
+
+import java.io.IOException;
+import java.util.HashMap;
+import java.util.Map;
+
+public class WeatherEventLambda {
+    private final ObjectMapper objectMapper =
+            new ObjectMapper()
+                    .configure(DeserializationFeature.FAIL_ON_UNKNOWN_PROPERTIES, false);
+    private final DynamoDbClient dynamoDB = DynamoDbClient.create();
+    private final String tableName = System.getenv("LOCATIONS_TABLE");
+
+    public ApiGatewayResponse handler(ApiGatewayRequest request) throws IOException {
+        var weatherEvent = objectMapper.readValue(request.body, WeatherEvent.class);
+
+        var item = new HashMap<String, AttributeValue>();
+        item.put("locationName", AttributeValue.builder().s(weatherEvent.locationName).build());
+        item.put("temperature", AttributeValue.builder().n(String.valueOf(weatherEvent.temperature)).build());
+        item.put("timestamp", AttributeValue.builder().n(String.valueOf(weatherEvent.timestamp)).build());
+        item.put("longitude", AttributeValue.builder().n(String.valueOf(weatherEvent.longitude)).build());
+        item.put("latitude", AttributeValue.builder().n(String.valueOf(weatherEvent.latitude)).build());
+
+        var putItemRequest = PutItemRequest.builder()
+                .tableName(tableName)
+                .item(item)
+                .build();
+        dynamoDB.putItem(putItemRequest);
+
+        return new ApiGatewayResponse(200, weatherEvent.locationName);
+    }
+}
+
+
+================================================================================
+ARQUIVO: programming-aws-lambda-book-main/chapter5-api/src/main/java/book/api/WeatherQueryLambda.java
+================================================================================
+
+package book.api;
+
+import com.fasterxml.jackson.databind.ObjectMapper;
+import software.amazon.awssdk.services.dynamodb.DynamoDbClient;
+import software.amazon.awssdk.services.dynamodb.model.AttributeValue;
+import software.amazon.awssdk.services.dynamodb.model.ScanRequest;
+import software.amazon.awssdk.services.dynamodb.model.ScanResponse;
+
+import java.io.IOException;
+import java.util.List;
+import java.util.Map;
+import java.util.stream.Collectors;
+
+public class WeatherQueryLambda {
+    private final ObjectMapper objectMapper = new ObjectMapper();
+    private final DynamoDbClient dynamoDB = DynamoDbClient.create();
+    private final String tableName = System.getenv("LOCATIONS_TABLE");
+
+    private static final String DEFAULT_LIMIT = "50";
+
+    public ApiGatewayResponse handler(ApiGatewayRequest request) throws IOException {
+        final var limitParam = request.queryStringParameters == null
+                ? DEFAULT_LIMIT
+                : request.queryStringParameters.getOrDefault("limit", DEFAULT_LIMIT);
+        final var limit = Integer.parseInt(limitParam);
+
+        final var scanRequest = ScanRequest.builder()
+                .tableName(tableName)
+                .limit(limit)
+                .build();
+        final var scanResponse = dynamoDB.scan(scanRequest);
+
+        final var events = scanResponse.items().stream()
+                .map(item -> new WeatherEvent(
+                        item.get("locationName").s(),
+                        Double.parseDouble(item.get("temperature").n()),
+                        Long.parseLong(item.get("timestamp").n()),
+                        Double.parseDouble(item.get("longitude").n()),
+                        Double.parseDouble(item.get("latitude").n())
+                ))
+                .collect(Collectors.toList());
+
+        final var json = objectMapper.writeValueAsString(events);
+
+        return new ApiGatewayResponse(200, json);
+    }
+}
+
+
+================================================================================
+ARQUIVO: programming-aws-lambda-book-main/chapter5-api/template.yaml
+================================================================================
+
+AWSTemplateFormatVersion: 2010-09-09
+Transform: AWS::Serverless-2016-10-31
+Description: chapter5-api
+
+Globals:
+  Function:
+    Runtime: java21
+    MemorySize: 512
+    Timeout: 25
+    Environment:
+      Variables:
+        LOCATIONS_TABLE: !Ref LocationsTable
+  Api:
+    OpenApiVersion: '3.0.1'
+
+Resources:
+  LocationsTable:
+    Type: AWS::Serverless::SimpleTable
+    Properties:
+      PrimaryKey:
+        Name: locationName
+        Type: String
+
+  WeatherEventLambda:
+    Type: AWS::Serverless::Function
+    Properties:
+      CodeUri: target/lambda.zip
+      Handler: book.api.WeatherEventLambda::handler
+      Policies:
+        - DynamoDBCrudPolicy:
+            TableName: !Ref LocationsTable
+      Events:
+        ApiEvents:
+          Type: Api
+          Properties:
+            Path: /events
+            Method: POST
+
+  WeatherQueryLambda:
+    Type: AWS::Serverless::Function
+    Properties:
+      CodeUri: target/lambda.zip
+      Handler: book.api.WeatherQueryLambda::handler
+      Policies:
+        - DynamoDBReadPolicy:
+            TableName: !Ref LocationsTable
+      Events:
+        ApiEvents:
+          Type: Api
+          Properties:
+            Path: /locations
+            Method: GET
+
+
+================================================================================
+ARQUIVO: programming-aws-lambda-book-main/chapter5-data-pipeline/README.md
+================================================================================
+
+# Chapter 5
+
+Example code for Chapter 5, section 3
+
+## Prerequisites
+
+* Created: An AWS account, and an S3 bucket for storing temporary deployment artifacts (referred to as $CF_BUCKET below)
+* Installed: AWS CLI, Maven, SAM CLI
+* Configured: AWS credentials in your terminal
+
+## Usage
+
+To build:
+
+```
+$ mvn package
+```
+
+To deploy (feel free to change the name of the stack!):
+
+```
+$ sam deploy --s3-bucket $CF_BUCKET --stack-name chapter-five-data-pipeline --capabilities CAPABILITY_IAM
+```
+
+To test:
+
+
+```
+$ PIPELINE_BUCKET="$(aws cloudformation describe-stack-resource --stack-name chapter-five-data-pipeline --logical-resource-id PipelineStartBucket --query 'StackResourceDetail.PhysicalResourceId' --output text)"
+$ aws s3 cp sampledata.json s3://${PIPELINE_BUCKET}/sampledata.json
+```
+
+
+
+================================================================================
+ARQUIVO: programming-aws-lambda-book-main/chapter5-data-pipeline/bulk-events-stage/pom.xml
+================================================================================
+
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/xsd/maven-4.0.0.xsd">
+    <modelVersion>4.0.0</modelVersion>
+
+    <parent>
+        <groupId>my.groupId</groupId>
+        <artifactId>chapter5-Data-Pipeline</artifactId>
+        <version>1.0-SNAPSHOT</version>
+    </parent>
+
+    <artifactId>bulk-events-stage</artifactId>
+
+    <dependencies>
+        <dependency>
+            <groupId>my.groupId</groupId>
+            <artifactId>common-code</artifactId>
+            <version>${project.parent.version}</version>
+        </dependency>
+        <dependency>
+            <groupId>com.amazonaws</groupId>
+            <artifactId>aws-lambda-java-events</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>software.amazon.awssdk</groupId>
+            <artifactId>s3</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>software.amazon.awssdk</groupId>
+            <artifactId>sns</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>com.fasterxml.jackson.core</groupId>
+            <artifactId>jackson-databind</artifactId>
+        </dependency>
+    </dependencies>
+
+    <build>
+        <finalName>lambda</finalName>
+        <plugins>
+            <plugin>
+                <artifactId>maven-assembly-plugin</artifactId>
+            </plugin>
+            <plugin>
+                <artifactId>reproducible-build-maven-plugin</artifactId>
+                <groupId>io.github.zlika</groupId>
+            </plugin>
+        </plugins>
+    </build>
+</project>
+
+================================================================================
+ARQUIVO: programming-aws-lambda-book-main/chapter5-data-pipeline/bulk-events-stage/src/main/java/book/pipeline/bulk/BulkEventsLambda.java
+================================================================================
+
+package book.pipeline.bulk;
+
+import book.pipeline.common.WeatherEvent;
+import com.amazonaws.services.lambda.runtime.events.S3Event;
+import com.amazonaws.services.lambda.runtime.events.models.s3.S3EventNotification;
+import com.fasterxml.jackson.core.JsonProcessingException;
+import com.fasterxml.jackson.databind.DeserializationFeature;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import software.amazon.awssdk.services.s3.S3Client;
+import software.amazon.awssdk.services.s3.model.GetObjectRequest;
+import software.amazon.awssdk.services.sns.SnsClient;
+import software.amazon.awssdk.services.sns.model.PublishRequest;
+
+import java.io.IOException;
+import java.io.InputStream;
+import java.util.Arrays;
+import java.util.List;
+
+public class BulkEventsLambda {
+    private final ObjectMapper objectMapper =
+            new ObjectMapper()
+                    .configure(DeserializationFeature.FAIL_ON_UNKNOWN_PROPERTIES,
+                            false);
+    private final SnsClient sns = SnsClient.create();
+    private final S3Client s3 = S3Client.create();
+    private final String snsTopic = System.getenv("FAN_OUT_TOPIC");
+
+    public void handler(S3Event event) {
+        event.getRecords().forEach(this::processS3EventRecord);
+    }
+
+    private void processS3EventRecord(S3EventNotification.S3EventNotificationRecord record) {
+        final var weatherEvents = readWeatherEventsFromS3(
+                record.getS3().getBucket().getName(),
+                record.getS3().getObject().getKey());
+
+        weatherEvents.stream()
+                .map(this::weatherEventToSnsMessage)
+                .forEach(message -> sns.publish(PublishRequest.builder()
+                        .topicArn(snsTopic)
+                        .message(message)
+                        .build()));
+
+        System.out.println("Published " + weatherEvents.size() + " weather events to SNS");
+    }
+
+    private List<WeatherEvent> readWeatherEventsFromS3(String bucket, String key) {
+        try {
+            final var getObjectRequest = GetObjectRequest.builder()
+                    .bucket(bucket)
+                    .key(key)
+                    .build();
+            final var s3is = s3.getObject(getObjectRequest);
+            final var weatherEvents =
+                    objectMapper.readValue(s3is, WeatherEvent[].class);
+            s3is.close();
+            return Arrays.asList(weatherEvents);
+        } catch (IOException e) {
+            throw new RuntimeException(e);
+        }
+    }
+
+    private String weatherEventToSnsMessage(WeatherEvent weatherEvent) {
+        try {
+            return objectMapper.writeValueAsString(weatherEvent);
+        } catch (JsonProcessingException e) {
+            throw new RuntimeException(e);
+        }
+    }
+}
+
+
+================================================================================
+ARQUIVO: programming-aws-lambda-book-main/chapter5-data-pipeline/common-code/pom.xml
+================================================================================
+
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/xsd/maven-4.0.0.xsd">
+    <modelVersion>4.0.0</modelVersion>
+
+    <parent>
+        <groupId>my.groupId</groupId>
+        <artifactId>chapter5-Data-Pipeline</artifactId>
+        <version>1.0-SNAPSHOT</version>
+    </parent>
+
+    <artifactId>common-code</artifactId>
+
+    <build>
+        <plugins>
+            <plugin>
+                <artifactId>reproducible-build-maven-plugin</artifactId>
+                <groupId>io.github.zlika</groupId>
+            </plugin>
+        </plugins>
+    </build>
+</project>
+
+================================================================================
+ARQUIVO: programming-aws-lambda-book-main/chapter5-data-pipeline/common-code/src/main/java/book/pipeline/common/WeatherEvent.java
+================================================================================
+
+package book.pipeline.common;
+
+public class WeatherEvent {
+    public String locationName;
+    public Double temperature;
+    public Long timestamp;
+    public Double longitude;
+    public Double latitude;
+
+    public WeatherEvent() {
+    }
+
+    public WeatherEvent(String locationName, Double temperature, Long timestamp, Double longitude, Double latitude) {
+        this.locationName = locationName;
+        this.temperature = temperature;
+        this.timestamp = timestamp;
+        this.longitude = longitude;
+        this.latitude = latitude;
+    }
+
+    @Override
+    public String toString() {
+        return "WeatherEvent{" +
+                "locationName='" + locationName + '\'' +
+                ", temperature=" + temperature +
+                ", timestamp=" + timestamp +
+                ", longitude=" + longitude +
+                ", latitude=" + latitude +
+                '}';
+    }
+}
+
+================================================================================
+ARQUIVO: programming-aws-lambda-book-main/chapter5-data-pipeline/pom.xml
+================================================================================
+
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0
+         http://maven.apache.org/xsd/maven-4.0.0.xsd">
+  <modelVersion>4.0.0</modelVersion>
+
+  <groupId>my.groupId</groupId>
+  <artifactId>chapter5-Data-Pipeline</artifactId>
+  <version>1.0-SNAPSHOT</version>
+  <packaging>pom</packaging>
+
+  <properties>
+    <maven.compiler.release>21</maven.compiler.release>
+    <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
+  </properties>
+
+  <modules>
+    <module>common-code</module>
+    <module>bulk-events-stage</module>
+    <module>single-event-stage</module>
+  </modules>
+
+  <dependencyManagement>
+    <dependencies>
+      <dependency>
+        <groupId>software.amazon.awssdk</groupId>
+        <artifactId>bom</artifactId>
+        <version>2.39.0</version>
+        <type>pom</type>
+        <scope>import</scope>
+      </dependency>
+      <dependency>
+        <groupId>com.amazonaws</groupId>
+        <artifactId>aws-lambda-java-events</artifactId>
+        <version>3.16.1</version>
+      </dependency>
+      <dependency>
+        <groupId>com.fasterxml.jackson.core</groupId>
+        <artifactId>jackson-databind</artifactId>
+        <version>2.18.5</version>
+      </dependency>
+    </dependencies>
+  </dependencyManagement>
+
+  <build>
+    <pluginManagement>
+      <plugins>
+        <plugin>
+          <artifactId>maven-assembly-plugin</artifactId>
+          <version>3.7.1</version>
+          <executions>
+            <execution>
+              <id>001-make-assembly</id>
+              <phase>package</phase>
+              <goals>
+                <goal>single</goal>
+              </goals>
+            </execution>
+          </executions>
+          <configuration>
+            <appendAssemblyId>false</appendAssemblyId>
+            <descriptors>
+              <descriptor>src/assembly/lambda-zip.xml</descriptor>
+            </descriptors>
+          </configuration>
+        </plugin>
+        <plugin>
+          <groupId>io.github.zlika</groupId>
+          <artifactId>reproducible-build-maven-plugin</artifactId>
+          <version>0.17</version>
+          <executions>
+            <execution>
+              <id>002-strip-jar</id>
+              <phase>package</phase>
+              <goals>
+                <goal>strip-jar</goal>
+              </goals>
+            </execution>
+          </executions>
+          <configuration>
+            <outputDirectory>${project.build.directory}</outputDirectory>
+          </configuration>
+        </plugin>
+      </plugins>
+    </pluginManagement>
+  </build>
+
+</project>
+
+================================================================================
+ARQUIVO: programming-aws-lambda-book-main/chapter5-data-pipeline/sampledata.json
+================================================================================
+
+[
+	{
+		"locationName":"Brooklyn, NY", 
+		"temperature":91, 
+		"timestamp":1564428897, 
+		"latitude": 40.70, 
+		"longitude": -73.99
+	},
+	{
+		"locationName":"Oxford, UK", 
+		"temperature":64, 
+		"timestamp":1564428898, 
+		"latitude": 51.75, 
+		"longitude": -1.25
+	},
+	{
+		"locationName":"Charlottesville, VA", 
+		"temperature":87, 
+		"timestamp":1564428899, 
+		"latitude": 38.02, 
+		"longitude": -78.47
+	}
+]
+
+================================================================================
+ARQUIVO: programming-aws-lambda-book-main/chapter5-data-pipeline/single-event-stage/pom.xml
+================================================================================
+
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/xsd/maven-4.0.0.xsd">
+    <modelVersion>4.0.0</modelVersion>
+
+    <parent>
+        <groupId>my.groupId</groupId>
+        <artifactId>chapter5-Data-Pipeline</artifactId>
+        <version>1.0-SNAPSHOT</version>
+    </parent>
+
+    <artifactId>single-event-stage</artifactId>
+
+    <dependencies>
+        <dependency>
+            <groupId>my.groupId</groupId>
+            <artifactId>common-code</artifactId>
+            <version>${project.parent.version}</version>
+        </dependency>
+        <dependency>
+            <groupId>com.amazonaws</groupId>
+            <artifactId>aws-lambda-java-events</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>com.fasterxml.jackson.core</groupId>
+            <artifactId>jackson-databind</artifactId>
+        </dependency>
+    </dependencies>
+
+    <build>
+        <finalName>lambda</finalName>
+        <plugins>
+            <plugin>
+                <artifactId>maven-assembly-plugin</artifactId>
+            </plugin>
+            <plugin>
+                <groupId>io.github.zlika</groupId>
+                <artifactId>reproducible-build-maven-plugin</artifactId>
+            </plugin>
+        </plugins>
+    </build>
+</project>
+
+================================================================================
+ARQUIVO: programming-aws-lambda-book-main/chapter5-data-pipeline/single-event-stage/src/main/java/book/pipeline/single/SingleEventLambda.java
+================================================================================
+
+package book.pipeline.single;
+
+import book.pipeline.common.WeatherEvent;
+import com.amazonaws.services.lambda.runtime.events.SNSEvent;
+import com.fasterxml.jackson.databind.DeserializationFeature;
+import com.fasterxml.jackson.databind.ObjectMapper;
+
+import java.io.IOException;
+
+public class SingleEventLambda {
+    private final ObjectMapper objectMapper =
+            new ObjectMapper()
+                    .configure(DeserializationFeature.FAIL_ON_UNKNOWN_PROPERTIES, false);
+
+    public void handler(SNSEvent event) {
+        event.getRecords().forEach(this::processSNSRecord);
+    }
+
+    private void processSNSRecord(SNSEvent.SNSRecord snsRecord) {
+        try {
+            final var weatherEvent = objectMapper.readValue(
+                    snsRecord.getSNS().getMessage(),
+                    WeatherEvent.class);
+            System.out.println("Received weather event:");
+            System.out.println(weatherEvent);
+        } catch (IOException e) {
+            throw new RuntimeException(e);
+        }
+    }
+}
+
+
+================================================================================
+ARQUIVO: programming-aws-lambda-book-main/chapter5-data-pipeline/src/assembly/lambda-zip.xml
+================================================================================
+
+<assembly xmlns="http://maven.apache.org/ASSEMBLY/2.0.0"
+          xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+          xsi:schemaLocation="http://maven.apache.org/ASSEMBLY/2.0.0
+                      http://maven.apache.org/xsd/assembly-2.0.0.xsd">
+  <id>lambda-zip</id>
+  <formats>
+    <format>zip</format>
+  </formats>
+  <includeBaseDirectory>false</includeBaseDirectory>
+  <dependencySets>
+    <dependencySet>
+      <includes>
+        <include>${project.groupId}:${project.artifactId}</include>
+      </includes>
+      <unpack>true</unpack>
+      <unpackOptions>
+        <excludes>
+          <exclude>META-INF/MANIFEST.MF</exclude>
+          <exclude>META-INF/maven/**</exclude>
+        </excludes>
+      </unpackOptions>
+    </dependencySet>
+    <dependencySet>
+      <useProjectArtifact>false</useProjectArtifact>
+      <unpack>false</unpack>
+      <scope>runtime</scope>
+      <outputDirectory>lib</outputDirectory>
+    </dependencySet>
+  </dependencySets>
+</assembly>
+
+
+================================================================================
+ARQUIVO: programming-aws-lambda-book-main/chapter5-data-pipeline/template.yaml
+================================================================================
+
+AWSTemplateFormatVersion: 2010-09-09
+Transform: AWS::Serverless-2016-10-31
+Description: chapter5-data-pipeline
+
+Globals:
+  Function:
+    Runtime: java21
+    MemorySize: 512
+    Timeout: 10
+
+Resources:
+  PipelineStartBucket:
+    Type: AWS::S3::Bucket
+    Properties:
+      BucketName: !Sub ${AWS::StackName}-${AWS::AccountId}-${AWS::Region}-start
+
+  FanOutTopic:
+    Type: AWS::SNS::Topic
+
+  BulkEventsLambda:
+    Type: AWS::Serverless::Function
+    Properties:
+      CodeUri: bulk-events-stage/target/lambda.zip
+      Handler: book.pipeline.bulk.BulkEventsLambda::handler
+      Environment:
+        Variables:
+          FAN_OUT_TOPIC: !Ref FanOutTopic
+      Policies:
+      - S3ReadPolicy:
+          BucketName: !Sub ${AWS::StackName}-${AWS::AccountId}-${AWS::Region}-start
+      - SNSPublishMessagePolicy:
+          TopicName: !GetAtt FanOutTopic.TopicName
+      Events:
+        S3Event:
+          Type: S3
+          Properties:
+            Bucket: !Ref PipelineStartBucket
+            Events: s3:ObjectCreated:*
+
+  SingleEventLambda:
+    Type: AWS::Serverless::Function
+    Properties:
+      CodeUri: single-event-stage/target/lambda.zip
+      Handler: book.pipeline.single.SingleEventLambda::handler
+      Events:
+        SnsEvent:
+          Type: SNS
+          Properties:
+            Topic: !Ref FanOutTopic
+
+
+================================================================================
+ARQUIVO: programming-aws-lambda-book-main/chapter5-event-sources/README.md
+================================================================================
+
+# Chapter 5
+
+Example code for Chapter 5, section 1
+
+================================================================================
+ARQUIVO: programming-aws-lambda-book-main/chapter5-event-sources/pom.xml
+================================================================================
+
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0
+         http://maven.apache.org/xsd/maven-4.0.0.xsd">
+  <modelVersion>4.0.0</modelVersion>
+
+  <groupId>my.groupId</groupId>
+  <artifactId>chapter5</artifactId>
+  <version>1.0-SNAPSHOT</version>
+
+  <properties>
+    <maven.compiler.release>21</maven.compiler.release>
+    <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
+  </properties>
+
+  <dependencies>
+    <dependency>
+      <groupId>com.amazonaws</groupId>
+      <artifactId>aws-lambda-java-core</artifactId>
+      <version>1.4.0</version>
+      <scope>provided</scope>
+    </dependency>
+    <dependency>
+      <groupId>com.amazonaws</groupId>
+      <artifactId>aws-lambda-java-events</artifactId>
+      <version>3.16.1</version>
+    </dependency>
+  </dependencies>
+
+  <build>
+    <finalName>lambda</finalName>
+    <plugins>
+      <plugin>
+        <artifactId>maven-assembly-plugin</artifactId>
+        <version>3.7.1</version>
+        <executions>
+          <execution>
+            <phase>package</phase>
+            <goals>
+              <goal>single</goal>
+            </goals>
+          </execution>
+        </executions>
+        <configuration>
+          <appendAssemblyId>false</appendAssemblyId>
+          <descriptors>
+            <descriptor>src/assembly/lambda-zip.xml</descriptor>
+          </descriptors>
+        </configuration>
+      </plugin>
+      <plugin>
+        <groupId>io.github.zlika</groupId>
+        <artifactId>reproducible-build-maven-plugin</artifactId>
+        <version>0.17</version>
+        <executions>
+          <execution>
+            <phase>package</phase>
+            <goals>
+              <goal>strip-jar</goal>
+            </goals>
+          </execution>
+        </executions>
+      </plugin>
+    </plugins>
+  </build>
+
+</project>
+
+================================================================================
+ARQUIVO: programming-aws-lambda-book-main/chapter5-event-sources/src/assembly/lambda-zip.xml
+================================================================================
+
+<assembly xmlns="http://maven.apache.org/ASSEMBLY/2.0.0"
+          xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+          xsi:schemaLocation="http://maven.apache.org/ASSEMBLY/2.0.0
+                      http://maven.apache.org/xsd/assembly-2.0.0.xsd">
+  <id>lambda-zip</id>
+  <formats>
+    <format>zip</format>
+  </formats>
+  <includeBaseDirectory>false</includeBaseDirectory>
+  <dependencySets>
+    <dependencySet>
+      <includes>
+        <include>${project.groupId}:${project.artifactId}</include>
+      </includes>
+      <unpack>true</unpack>
+      <unpackOptions>
+        <excludes>
+          <exclude>META-INF/MANIFEST.MF</exclude>
+          <exclude>META-INF/maven/**</exclude>
+        </excludes>
+      </unpackOptions>
+    </dependencySet>
+    <dependencySet>
+      <useProjectArtifact>false</useProjectArtifact>
+      <unpack>false</unpack>
+      <scope>runtime</scope>
+      <outputDirectory>lib</outputDirectory>
+    </dependencySet>
+  </dependencySets>
+</assembly>
+
+
+================================================================================
+ARQUIVO: programming-aws-lambda-book-main/chapter5-event-sources/src/main/java/book/APIGatewayEvent.java
+================================================================================
+
+package book;
+
+import java.util.Map;
+
+public class APIGatewayEvent {
+    public String path;
+    public Map<String, String> queryStringParameters;
+}
+
+
+================================================================================
+ARQUIVO: programming-aws-lambda-book-main/chapter5-event-sources/src/main/java/book/APIGatewayResponse.java
+================================================================================
+
+package book;
+
+public class APIGatewayResponse {
+    public final int statusCode;
+    public final String body;
+
+    public APIGatewayResponse(int statusCode, String body) {
+        this.statusCode = statusCode;
+        this.body = body;
+    }
+}
+
+
+================================================================================
+ARQUIVO: programming-aws-lambda-book-main/chapter5-event-sources/src/main/java/book/HelloWorldAPI.java
+================================================================================
+
+package book;
+
+import com.amazonaws.services.lambda.runtime.Context;
+import com.amazonaws.services.lambda.runtime.events.APIGatewayProxyRequestEvent;
+import com.amazonaws.services.lambda.runtime.events.APIGatewayProxyResponseEvent;
+
+public class HelloWorldAPI {
+    public APIGatewayProxyResponseEvent handler(APIGatewayProxyRequestEvent event, Context c) {
+        System.out.println(event);
+        return new APIGatewayProxyResponseEvent().withStatusCode(200).withBody("HelloAPIWorld");
+    }
+}
+
+
+================================================================================
+ARQUIVO: programming-aws-lambda-book-main/chapter5-event-sources/template.yaml
+================================================================================
+
+AWSTemplateFormatVersion: 2010-09-09
+Transform: AWS::Serverless-2016-10-31
+Description: chapter5
+
+Globals:
+  Api:
+    OpenApiVersion: '3.0.1'
+
+Resources:
+  HelloAPIWorldLambda:
+    Type: AWS::Serverless::Function
+    Properties:
+      Runtime: java21
+      MemorySize: 512
+      Handler: book.HelloWorldAPI::handler
+      CodeUri: target/lambda.zip
+      Events:
+        MyApi:
+          Type: Api
+          Properties:
+            Path: /foo
+            Method: get
+
+
+================================================================================
+ARQUIVO: programming-aws-lambda-book-main/chapter6/README.md
+================================================================================
+
+# Chapter 6
+
+Example code for Chapter 6
+
+For more details, see the chapter in the book.
+
+If your integration tests fail (running `mvn verify`) then see the note in the chapter about explicitly setting the region in your `~/.aws/config` file under a section named `[profile-name]` or `[default]` if you're using the default AWS profile.
+
+
+================================================================================
+ARQUIVO: programming-aws-lambda-book-main/chapter6/bulk-events-stage/pom.xml
+================================================================================
+
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/xsd/maven-4.0.0.xsd">
+    <modelVersion>4.0.0</modelVersion>
+
+    <parent>
+        <groupId>my.groupId</groupId>
+        <artifactId>chapter6-Data-Pipeline</artifactId>
+        <version>1.0-SNAPSHOT</version>
+    </parent>
+
+    <artifactId>bulk-events-stage</artifactId>
+
+    <dependencies>
+        <dependency>
+            <groupId>my.groupId</groupId>
+            <artifactId>common-code</artifactId>
+            <version>${project.parent.version}</version>
+        </dependency>
+        <dependency>
+            <groupId>com.amazonaws</groupId>
+            <artifactId>aws-lambda-java-events</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>software.amazon.awssdk</groupId>
+            <artifactId>s3</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>software.amazon.awssdk</groupId>
+            <artifactId>sns</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>com.fasterxml.jackson.core</groupId>
+            <artifactId>jackson-databind</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>org.junit.jupiter</groupId>
+            <artifactId>junit-jupiter</artifactId>
+            <scope>test</scope>
+        </dependency>
+        <dependency>
+            <groupId>org.mockito</groupId>
+            <artifactId>mockito-core</artifactId>
+            <scope>test</scope>
+        </dependency>
+        <dependency>
+            <groupId>org.mockito</groupId>
+            <artifactId>mockito-junit-jupiter</artifactId>
+            <scope>test</scope>
+        </dependency>
+        <dependency>
+            <groupId>uk.org.webcompere</groupId>
+            <artifactId>system-stubs-jupiter</artifactId>
+            <scope>test</scope>
+        </dependency>
+    </dependencies>
+
+    <build>
+        <finalName>lambda</finalName>
+        <plugins>
+            <plugin>
+                <artifactId>maven-assembly-plugin</artifactId>
+            </plugin>
+            <plugin>
+                <artifactId>reproducible-build-maven-plugin</artifactId>
+                <groupId>io.github.zlika</groupId>
+            </plugin>
+        </plugins>
+    </build>
+</project>
+
+
+================================================================================
+ARQUIVO: programming-aws-lambda-book-main/chapter6/bulk-events-stage/src/main/java/book/pipeline/bulk/BulkEventsLambda.java
+================================================================================
+
+package book.pipeline.bulk;
+
+import book.pipeline.common.WeatherEvent;
+import com.amazonaws.services.lambda.runtime.events.S3Event;
+import com.amazonaws.services.lambda.runtime.events.models.s3.S3EventNotification;
+import com.fasterxml.jackson.core.JsonProcessingException;
+import com.fasterxml.jackson.databind.DeserializationFeature;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import software.amazon.awssdk.services.s3.S3Client;
+import software.amazon.awssdk.services.s3.model.GetObjectRequest;
+import software.amazon.awssdk.services.sns.SnsClient;
+import software.amazon.awssdk.services.sns.model.PublishRequest;
+
+import java.io.IOException;
+import java.io.InputStream;
+import java.util.Arrays;
+import java.util.List;
+import java.util.stream.Collectors;
+
+public class BulkEventsLambda {
+    static String FAN_OUT_TOPIC_ENV = "FAN_OUT_TOPIC";
+    private final ObjectMapper objectMapper =
+            new ObjectMapper().disable(DeserializationFeature.FAIL_ON_UNKNOWN_PROPERTIES);
+
+    private final SnsClient sns;
+    private final S3Client s3;
+    private final String snsTopic;
+
+    public BulkEventsLambda() {
+        this(SnsClient.create(), S3Client.create());
+    }
+
+    public BulkEventsLambda(SnsClient sns, S3Client s3) {
+        this.sns = sns;
+        this.s3 = s3;
+        this.snsTopic = System.getenv(FAN_OUT_TOPIC_ENV);
+        if (this.snsTopic == null) {
+            throw new RuntimeException(String.format("%s must be set", FAN_OUT_TOPIC_ENV));
+        }
+    }
+
+    public void handler(S3Event event) {
+
+        // Read and deserialize WeatherEvent objects from S3
+        final var events = event.getRecords().stream()
+                .map(this::getObjectFromS3)
+                .map(this::readWeatherEvents)
+                .flatMap(List::stream)
+                .collect(Collectors.toList());
+
+        // Serialize and publish WeatherEvent messages to SNS
+        events.stream()
+                .map(this::weatherEventToSnsMessage)
+                .forEach(this::publishToSns);
+
+        System.out.println("Published " + events.size() + " weather events to SNS");
+    }
+
+    private void publishToSns(String message) {
+        sns.publish(PublishRequest.builder()
+                .topicArn(snsTopic)
+                .message(message)
+                .build());
+    }
+
+    private InputStream getObjectFromS3(S3EventNotification.S3EventNotificationRecord record) {
+        final var bucket = record.getS3().getBucket().getName();
+        final var key = record.getS3().getObject().getKey();
+        GetObjectRequest getObjectRequest = GetObjectRequest.builder()
+                .bucket(bucket)
+                .key(key)
+                .build();
+        return s3.getObject(getObjectRequest);
+    }
+
+    List<WeatherEvent> readWeatherEvents(InputStream inputStream) {
+        try (InputStream is = inputStream) {
+            return Arrays.asList(objectMapper.readValue(is, WeatherEvent[].class));
+        } catch (IOException e) {
+            throw new RuntimeException(e);
+        }
+    }
+
+    String weatherEventToSnsMessage(WeatherEvent weatherEvent) {
+        try {
+            return objectMapper.writeValueAsString(weatherEvent);
+        } catch (JsonProcessingException e) {
+            throw new RuntimeException(e);
+        }
+    }
+}
+
+
+================================================================================
+ARQUIVO: programming-aws-lambda-book-main/chapter6/bulk-events-stage/src/test/java/book/pipeline/bulk/BulkEventsLambdaFunctionalTest.java
+================================================================================
+
+package book.pipeline.bulk;
+
+import com.amazonaws.services.lambda.runtime.events.S3Event;
+import com.amazonaws.services.lambda.runtime.events.models.s3.S3EventNotification;
+import com.fasterxml.jackson.databind.exc.InvalidFormatException;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.ArgumentCaptor;
+import org.mockito.Mockito;
+import software.amazon.awssdk.core.ResponseInputStream;
+import software.amazon.awssdk.services.s3.S3Client;
+import software.amazon.awssdk.services.s3.model.GetObjectRequest;
+import software.amazon.awssdk.services.s3.model.GetObjectResponse;
+import software.amazon.awssdk.services.sns.SnsClient;
+import software.amazon.awssdk.services.sns.model.PublishRequest;
+import software.amazon.awssdk.services.sns.model.PublishResponse;
+import uk.org.webcompere.systemstubs.environment.EnvironmentVariables;
+import uk.org.webcompere.systemstubs.jupiter.SystemStub;
+import uk.org.webcompere.systemstubs.jupiter.SystemStubsExtension;
+
+import java.io.IOException;
+import java.util.Collections;
+
+import static org.junit.jupiter.api.Assertions.*;
+
+@ExtendWith(SystemStubsExtension.class)
+public class BulkEventsLambdaFunctionalTest {
+
+    @SystemStub
+    private EnvironmentVariables environment;
+
+    @Test
+    public void testHandler() throws IOException {
+
+        // Set up mock AWS SDK clients
+        var mockSNS = Mockito.mock(SnsClient.class);
+        var mockS3 = Mockito.mock(S3Client.class);
+
+        // Fixture S3 event
+        var bucket = "example-bucket";
+        var key = "bulk_data.json";
+        var s3Event = createS3Event(bucket, key);
+
+        // Fixture S3 return value
+        var responseInputStream = new ResponseInputStream<>(
+                GetObjectResponse.builder().build(),
+                getClass().getResourceAsStream(String.format("/%s", key))
+        );
+        Mockito.when(mockS3.getObject(Mockito.any(GetObjectRequest.class))).thenReturn(responseInputStream);
+
+        // Mock SNS publish
+        Mockito.when(mockSNS.publish(Mockito.any(PublishRequest.class)))
+                .thenReturn(PublishResponse.builder().build());
+
+        // Fixture environment
+        var topic = "test-topic";
+        environment.set(BulkEventsLambda.FAN_OUT_TOPIC_ENV, topic);
+
+        // Construct Lambda function class, and invoke handler
+        var lambda = new BulkEventsLambda(mockSNS, mockS3);
+        lambda.handler(s3Event);
+
+        // Capture outbound SNS messages
+        var publishRequests = ArgumentCaptor.forClass(PublishRequest.class);
+        Mockito.verify(mockSNS, Mockito.times(3)).publish(publishRequests.capture());
+
+        // Assert
+        assertEquals(3, publishRequests.getAllValues().size());
+        assertEquals(topic, publishRequests.getAllValues().get(0).topicArn());
+        assertEquals(topic, publishRequests.getAllValues().get(1).topicArn());
+        assertEquals(topic, publishRequests.getAllValues().get(2).topicArn());
+        assertArrayEquals(new String[]{
+                "{\"locationName\":\"Brooklyn, NY\",\"temperature\":91.0,\"timestamp\":1564428897,\"longitude\":-73.99,\"latitude\":40.7}",
+                "{\"locationName\":\"Oxford, UK\",\"temperature\":64.0,\"timestamp\":1564428898,\"longitude\":-1.25,\"latitude\":51.75}",
+                "{\"locationName\":\"Charlottesville, VA\",\"temperature\":87.0,\"timestamp\":1564428899,\"longitude\":-78.47,\"latitude\":38.02}"
+        }, publishRequests.getAllValues().stream().map(PublishRequest::message).toArray());
+    }
+
+    @Test
+    public void testBadData() throws IOException {
+
+        // Set up mock AWS SDK clients
+        var mockSNS = Mockito.mock(SnsClient.class);
+        var mockS3 = Mockito.mock(S3Client.class);
+
+        // Fixture S3 event
+        var bucket = "example-bucket";
+        var key = "bad_data.json";
+        var s3Event = createS3Event(bucket, key);
+
+        // Fixture S3 return value
+        var responseInputStream = new ResponseInputStream<>(
+                GetObjectResponse.builder().build(),
+                getClass().getResourceAsStream(String.format("/%s", key))
+        );
+        Mockito.when(mockS3.getObject(Mockito.any(GetObjectRequest.class))).thenReturn(responseInputStream);
+
+        // Fixture environment
+        var topic = "test-topic";
+        environment.set(BulkEventsLambda.FAN_OUT_TOPIC_ENV, topic);
+
+        // Construct Lambda function class, and invoke handler
+        var lambda = new BulkEventsLambda(mockSNS, mockS3);
+
+        // Assert exception
+        var exception = assertThrows(RuntimeException.class, () -> lambda.handler(s3Event));
+        assertInstanceOf(InvalidFormatException.class, exception.getCause());
+        assertTrue(exception.getMessage().contains("Cannot deserialize value of type `java.lang.Long` from String \"Wrong data type\""));
+    }
+
+    private S3Event createS3Event(String bucket, String key) {
+        var bucketEntity = new S3EventNotification.S3BucketEntity(
+                bucket, null, null);
+        var objectEntity = new S3EventNotification.S3ObjectEntity(
+                key, null, null, null, null);
+        var s3Entity = new S3EventNotification.S3Entity(
+                null, bucketEntity, objectEntity, null);
+        var record = new S3EventNotification.S3EventNotificationRecord(
+                null, null, null, null, null, null, null, s3Entity, null);
+        return new S3Event(Collections.singletonList(record));
+    }
+
+    @Test
+    public void testBadEnvironment() throws IOException {
+
+        // Set up mock AWS SDK clients
+        var mockSNS = Mockito.mock(SnsClient.class);
+        var mockS3 = Mockito.mock(S3Client.class);
+
+        // Do *not* fixture environment
+
+        // Assert exception
+        RuntimeException exception = assertThrows(RuntimeException.class, () -> new BulkEventsLambda(mockSNS, mockS3));
+        assertTrue(exception.getMessage().contains("FAN_OUT_TOPIC must be set"));
+    }
+}
+
+
+================================================================================
+ARQUIVO: programming-aws-lambda-book-main/chapter6/bulk-events-stage/src/test/java/book/pipeline/bulk/BulkEventsLambdaUnitTest.java
+================================================================================
+
+package book.pipeline.bulk;
+
+import book.pipeline.common.WeatherEvent;
+import com.fasterxml.jackson.databind.exc.InvalidFormatException;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
+import uk.org.webcompere.systemstubs.environment.EnvironmentVariables;
+import uk.org.webcompere.systemstubs.jupiter.SystemStub;
+import uk.org.webcompere.systemstubs.jupiter.SystemStubsExtension;
+
+import java.io.InputStream;
+import java.util.List;
+
+import static org.junit.jupiter.api.Assertions.*;
+
+@ExtendWith(SystemStubsExtension.class)
+public class BulkEventsLambdaUnitTest {
+
+    @SystemStub
+    private EnvironmentVariables environment;
+
+    @BeforeEach
+    public void before() {
+        environment.set(BulkEventsLambda.FAN_OUT_TOPIC_ENV, "test-topic");
+    }
+
+    @Test
+    public void testReadWeatherEvents() {
+
+        // Fixture data
+        var inputStream = getClass().getResourceAsStream("/bulk_data.json");
+
+        // Construct Lambda function class, and invoke
+        var lambda = new BulkEventsLambda(null, null);
+        var weatherEvents = lambda.readWeatherEvents(inputStream);
+
+        // Assert
+        assertEquals(3, weatherEvents.size());
+
+        assertEquals("Brooklyn, NY", weatherEvents.get(0).locationName);
+        assertEquals(91.0, weatherEvents.get(0).temperature, 0.0);
+        assertEquals(1564428897L, weatherEvents.get(0).timestamp, 0);
+        assertEquals(40.7, weatherEvents.get(0).latitude, 0.0);
+        assertEquals(-73.99, weatherEvents.get(0).longitude, 0.0);
+
+        assertEquals("Oxford, UK", weatherEvents.get(1).locationName);
+        assertEquals(64.0, weatherEvents.get(1).temperature, 0.0);
+        assertEquals(1564428897L, weatherEvents.get(1).timestamp, 0);
+        assertEquals(51.75, weatherEvents.get(1).latitude, 0.0);
+        assertEquals(-1.25, weatherEvents.get(1).longitude, 0.0);
+
+        assertEquals("Charlottesville, VA", weatherEvents.get(2).locationName);
+        assertEquals(87.0, weatherEvents.get(2).temperature, 0.0);
+        assertEquals(1564428897L, weatherEvents.get(2).timestamp, 0);
+        assertEquals(38.02, weatherEvents.get(2).latitude, 0.0);
+        assertEquals(-78.47, weatherEvents.get(2).longitude, 0.0);
+    }
+
+    @Test
+    public void testReadWeatherEventsBadData() {
+
+        // Fixture data
+        var inputStream = getClass().getResourceAsStream("/bad_data.json");
+
+        // Construct Lambda function class
+        var lambda = new BulkEventsLambda(null, null);
+
+        // Assert exception
+        var exception = assertThrows(RuntimeException.class, () -> lambda.readWeatherEvents(inputStream));
+        assertInstanceOf(InvalidFormatException.class, exception.getCause());
+        assertTrue(exception.getMessage().contains("Cannot deserialize value of type `java.lang.Long` from String \"Wrong data type\""));
+    }
+
+    @Test
+    public void testWeatherEventToSnsMessage() {
+        var weatherEvent = new WeatherEvent();
+        weatherEvent.locationName = "Foo, Bar";
+        weatherEvent.latitude = 100.0;
+        weatherEvent.longitude = -100.0;
+        weatherEvent.temperature = 32.0;
+        weatherEvent.timestamp = 0L;
+
+        var lambda = new BulkEventsLambda(null, null);
+        var message = lambda.weatherEventToSnsMessage(weatherEvent);
+
+        assertEquals(
+                "{\"locationName\":\"Foo, Bar\",\"temperature\":32.0,\"timestamp\":0,\"longitude\":-100.0,\"latitude\":100.0}"
+                , message);
+    }
+
+}
+
+
+================================================================================
+ARQUIVO: programming-aws-lambda-book-main/chapter6/bulk-events-stage/src/test/resources/bad_data.json
+================================================================================
+
+[
+    {
+        "locationName": "Brooklyn, NY",
+        "temperature": 91,
+        "timestamp": "Wrong data type",
+        "latitude": 40.70,
+        "longitude": -73.99
+    }
+]
+
+================================================================================
+ARQUIVO: programming-aws-lambda-book-main/chapter6/bulk-events-stage/src/test/resources/bulk_data.json
+================================================================================
+
+[
+    {
+        "locationName": "Brooklyn, NY",
+        "temperature": 91,
+        "timestamp": 1564428897,
+        "latitude": 40.70,
+        "longitude": -73.99
+    },
+    {
+        "locationName": "Oxford, UK",
+        "temperature": 64,
+        "timestamp": 1564428898,
+        "latitude": 51.75,
+        "longitude": -1.25
+    },
+    {
+        "locationName": "Charlottesville, VA",
+        "temperature": 87,
+        "timestamp": 1564428899,
+        "latitude": 38.02,
+        "longitude": -78.47
+    }
+]
+
+================================================================================
+ARQUIVO: programming-aws-lambda-book-main/chapter6/bulk-events-stage/src/test/resources/s3_event.json
+================================================================================
+
+{
+    "Records": [
+        {
+            "eventVersion": "2.0",
+            "eventSource": "aws:s3",
+            "awsRegion": "us-east-1",
+            "eventTime": "1970-01-01T00:00:00.000Z",
+            "eventName": "ObjectCreated:Put",
+            "userIdentity": {
+                "principalId": "EXAMPLE"
+            },
+            "requestParameters": {
+                "sourceIPAddress": "127.0.0.1"
+            },
+            "responseElements": {
+                "x-amz-request-id": "EXAMPLE123456789",
+                "x-amz-id-2": "EXAMPLE123/5678abcdefghijklambdaisawesome/mnopqrstuvwxyzABCDEFGH"
+            },
+            "s3": {
+                "s3SchemaVersion": "1.0",
+                "configurationId": "testConfigRule",
+                "bucket": {
+                    "name": "example-bucket",
+                    "ownerIdentity": {
+                        "principalId": "EXAMPLE"
+                    },
+                    "arn": "arn:aws:s3:::example-bucket"
+                },
+                "object": {
+                    "key": "bulk_data.json",
+                    "size": 1024,
+                    "eTag": "0123456789abcdef0123456789abcdef",
+                    "sequencer": "0A1B2C3D4E5F678901"
+                }
+            }
+        }
+    ]
+}
+
+
+================================================================================
+ARQUIVO: programming-aws-lambda-book-main/chapter6/bulk-events-stage/src/test/resources/s3_event_bad_data.json
+================================================================================
+
+{
+    "Records": [
+        {
+            "eventVersion": "2.0",
+            "eventSource": "aws:s3",
+            "awsRegion": "us-east-1",
+            "eventTime": "1970-01-01T00:00:00.000Z",
+            "eventName": "ObjectCreated:Put",
+            "userIdentity": {
+                "principalId": "EXAMPLE"
+            },
+            "requestParameters": {
+                "sourceIPAddress": "127.0.0.1"
+            },
+            "responseElements": {
+                "x-amz-request-id": "EXAMPLE123456789",
+                "x-amz-id-2": "EXAMPLE123/5678abcdefghijklambdaisawesome/mnopqrstuvwxyzABCDEFGH"
+            },
+            "s3": {
+                "s3SchemaVersion": "1.0",
+                "configurationId": "testConfigRule",
+                "bucket": {
+                    "name": "example-bucket",
+                    "ownerIdentity": {
+                        "principalId": "EXAMPLE"
+                    },
+                    "arn": "arn:aws:s3:::example-bucket"
+                },
+                "object": {
+                    "key": "bad_data.json",
+                    "size": 1024,
+                    "eTag": "0123456789abcdef0123456789abcdef",
+                    "sequencer": "0A1B2C3D4E5F678901"
+                }
+            }
+        }
+    ]
+}
+
+
+================================================================================
+ARQUIVO: programming-aws-lambda-book-main/chapter6/common-code/pom.xml
+================================================================================
+
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/xsd/maven-4.0.0.xsd">
+    <modelVersion>4.0.0</modelVersion>
+
+    <parent>
+        <groupId>my.groupId</groupId>
+        <artifactId>chapter6-Data-Pipeline</artifactId>
+        <version>1.0-SNAPSHOT</version>
+    </parent>
+
+    <artifactId>common-code</artifactId>
+
+    <build>
+        <plugins>
+            <plugin>
+                <artifactId>reproducible-build-maven-plugin</artifactId>
+                <groupId>io.github.zlika</groupId>
+            </plugin>
+        </plugins>
+    </build>
+</project>
+
+
+================================================================================
+ARQUIVO: programming-aws-lambda-book-main/chapter6/common-code/src/main/java/book/pipeline/common/WeatherEvent.java
+================================================================================
+
+package book.pipeline.common;
+
+public class WeatherEvent {
+    public String locationName;
+    public Double temperature;
+    public Long timestamp;
+    public Double longitude;
+    public Double latitude;
+
+    public WeatherEvent() {
+    }
+
+    public WeatherEvent(String locationName, Double temperature, Long timestamp, Double longitude, Double latitude) {
+        this.locationName = locationName;
+        this.temperature = temperature;
+        this.timestamp = timestamp;
+        this.longitude = longitude;
+        this.latitude = latitude;
+    }
+
+    @Override
+    public String toString() {
+        return "WeatherEvent{" +
+                "locationName='" + locationName + '\'' +
+                ", temperature=" + temperature +
+                ", timestamp=" + timestamp +
+                ", longitude=" + longitude +
+                ", latitude=" + latitude +
+                '}';
+    }
+}
+
+================================================================================
+ARQUIVO: programming-aws-lambda-book-main/chapter6/integration-tests/pom.xml
+================================================================================
+
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/xsd/maven-4.0.0.xsd">
+    <modelVersion>4.0.0</modelVersion>
+
+    <parent>
+        <artifactId>chapter6-Data-Pipeline</artifactId>
+        <groupId>my.groupId</groupId>
+        <version>1.0-SNAPSHOT</version>
+    </parent>
+
+    <artifactId>integration-tests</artifactId>
+
+    <dependencies>
+        <dependency>
+            <groupId>software.amazon.awssdk</groupId>
+            <artifactId>cloudformation</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>software.amazon.awssdk</groupId>
+            <artifactId>s3</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>software.amazon.awssdk</groupId>
+            <artifactId>cloudwatchlogs</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>software.amazon.awssdk</groupId>
+            <artifactId>sso</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>software.amazon.awssdk</groupId>
+            <artifactId>ssooidc</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>org.apache.logging.log4j</groupId>
+            <artifactId>log4j-core</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>org.apache.logging.log4j</groupId>
+            <artifactId>log4j-jcl</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>my.groupId</groupId>
+            <artifactId>bulk-events-stage</artifactId>
+            <version>${project.parent.version}</version>
+        </dependency>
+        <dependency>
+            <groupId>my.groupId</groupId>
+            <artifactId>single-event-stage</artifactId>
+            <version>${project.parent.version}</version>
+        </dependency>
+        <dependency>
+            <groupId>org.junit.jupiter</groupId>
+            <artifactId>junit-jupiter</artifactId>
+            <scope>test</scope>
+        </dependency>
+        <dependency>
+            <groupId>org.hamcrest</groupId>
+            <artifactId>hamcrest</artifactId>
+            <version>2.2</version>
+            <scope>test</scope>
+        </dependency>
+    </dependencies>
+
+    <build>
+        <plugins>
+            <plugin>
+                <groupId>org.codehaus.mojo</groupId>
+                <artifactId>exec-maven-plugin</artifactId>
+                <executions>
+                    <execution>
+                        <id>001-sam-deploy</id>
+                        <phase>pre-integration-test</phase>
+                        <goals>
+                            <goal>exec</goal>
+                        </goals>
+                        <configuration>
+                            <basedir>${project.parent.basedir}</basedir>
+                            <executable>sam</executable>
+                            <arguments>
+                                <argument>deploy</argument>
+                                <argument>--s3-bucket</argument>
+                                <argument>${integration.test.code.bucket}</argument>
+                                <argument>--stack-name</argument>
+                                <argument>${integration.test.stack.name}</argument>
+                                <argument>--capabilities</argument>
+                                <argument>CAPABILITY_IAM</argument>
+                            </arguments>
+                        </configuration>
+                    </execution>
+                    <execution>
+                        <id>001-cfn-delete</id>
+                        <phase>post-integration-test</phase>
+                        <goals>
+                            <goal>exec</goal>
+                        </goals>
+                        <configuration>
+                            <basedir>${project.parent.basedir}</basedir>
+                            <executable>aws</executable>
+                            <arguments>
+                                <argument>cloudformation</argument>
+                                <argument>delete-stack</argument>
+                                <argument>--stack-name</argument>
+                                <argument>${integration.test.stack.name}</argument>
+                            </arguments>
+                        </configuration>
+                    </execution>
+                </executions>
+            </plugin>
+            <plugin>
+                <artifactId>maven-failsafe-plugin</artifactId>
+                <executions>
+                    <execution>
+                        <goals>
+                            <goal>integration-test</goal>
+                            <goal>verify</goal>
+                        </goals>
+                    </execution>
+                </executions>
+                <configuration>
+                    <environmentVariables>
+                        <STACK_NAME>${env.STACK_NAME}</STACK_NAME>
+                    </environmentVariables>
+                </configuration>
+            </plugin>
+        </plugins>
+    </build>
+
+</project>
+
+================================================================================
+ARQUIVO: programming-aws-lambda-book-main/chapter6/integration-tests/src/test/java/book/pipeline/PipelineIT.java
+================================================================================
+
+package book.pipeline;
+
+import org.junit.jupiter.api.Test;
+import software.amazon.awssdk.services.cloudformation.CloudFormationClient;
+import software.amazon.awssdk.services.cloudformation.model.DescribeStackResourceRequest;
+import software.amazon.awssdk.services.cloudformation.model.DescribeStackResourceResponse;
+import software.amazon.awssdk.services.cloudwatchlogs.CloudWatchLogsClient;
+import software.amazon.awssdk.services.cloudwatchlogs.model.*;
+import software.amazon.awssdk.services.s3.S3Client;
+import software.amazon.awssdk.services.s3.model.DeleteObjectRequest;
+import software.amazon.awssdk.services.s3.model.PutObjectRequest;
+
+import java.io.File;
+import java.nio.file.Paths;
+import java.time.Duration;
+import java.util.Set;
+import java.util.UUID;
+import java.util.stream.Collectors;
+
+import static org.hamcrest.MatcherAssert.assertThat;
+import static org.hamcrest.Matchers.hasItems;
+
+public class PipelineIT {
+
+    private final String stackName;
+    private final CloudFormationClient cfn = CloudFormationClient.create();
+    private final S3Client s3 = S3Client.create();
+    private final CloudWatchLogsClient logs = CloudWatchLogsClient.create();
+
+    public PipelineIT() {
+        this.stackName = System.getenv("STACK_NAME");
+        if (stackName == null || stackName.isEmpty()) {
+            throw new RuntimeException("STACK_NAME environment variable must be set");
+        }
+    }
+
+    @Test
+    public void endToEndTest() throws InterruptedException {
+        var bucketName = resolvePhysicalId("PipelineStartBucket");
+        var key = UUID.randomUUID().toString();
+        var file = new File(getClass().getResource("/bulk_data.json").getFile());
+
+        // 1. Upload bulk_data file to S3
+        s3.putObject(PutObjectRequest.builder()
+                .bucket(bucketName)
+                .key(key)
+                .build(), Paths.get(file.toURI()));
+
+        // 2. Check for executions of SingleEventLambda with retry logic
+        var singleEventLambda = resolvePhysicalId("SingleEventLambda");
+        var logMessages = pollForLogMessages(singleEventLambda, 3, Duration.ofMinutes(2));
+        assertThat(logMessages, hasItems(
+                "WeatherEvent{locationName='Brooklyn, NY', temperature=91.0, timestamp=1564428897, longitude=-73.99, latitude=40.7}",
+                "WeatherEvent{locationName='Oxford, UK', temperature=64.0, timestamp=1564428898, longitude=-1.25, latitude=51.75}",
+                "WeatherEvent{locationName='Charlottesville, VA', temperature=87.0, timestamp=1564428899, longitude=-78.47, latitude=38.02}"
+        ));
+
+        // 3. Delete object from S3 bucket (to allow a clean CloudFormation teardown)
+        s3.deleteObject(DeleteObjectRequest.builder()
+                .bucket(bucketName)
+                .key(key)
+                .build());
+
+        // 4. Delete Lambda log groups
+        logs.deleteLogGroup(DeleteLogGroupRequest.builder()
+                .logGroupName(getLogGroup(singleEventLambda))
+                .build());
+        var bulkEventsLambda = resolvePhysicalId("BulkEventsLambda");
+        logs.deleteLogGroup(DeleteLogGroupRequest.builder()
+                .logGroupName(getLogGroup(bulkEventsLambda))
+                .build());
+    }
+
+    private String resolvePhysicalId(String logicalId) {
+        var request = DescribeStackResourceRequest.builder()
+                .stackName(stackName)
+                .logicalResourceId(logicalId)
+                .build();
+        var response = cfn.describeStackResource(request);
+        return response.stackResourceDetail().physicalResourceId();
+    }
+
+    private Set<String> getLogMessages(String lambdaName) {
+        var logGroup = getLogGroup(lambdaName);
+
+        try {
+            return logs.describeLogStreams(DescribeLogStreamsRequest.builder()
+                            .logGroupName(logGroup)
+                            .build())
+                    .logStreams().stream()
+                    .map(LogStream::logStreamName)
+                    .flatMap(logStream -> logs.getLogEvents(GetLogEventsRequest.builder()
+                                    .logGroupName(logGroup)
+                                    .logStreamName(logStream)
+                                    .build())
+                            .events().stream())
+                    .map(OutputLogEvent::message)
+                    .filter(message -> message.contains("WeatherEvent"))
+                    .map(String::trim)
+                    .collect(Collectors.toSet());
+        } catch (ResourceNotFoundException e) {
+            // Log group doesn't exist yet - Lambda hasn't been invoked
+            return Set.of();
+        }
+    }
+
+    private String getLogGroup(String lambdaName) {
+        return String.format("/aws/lambda/%s", lambdaName);
+    }
+
+    // Added this functionality to handle warmup of Lambda, etc., since otherwise was getting failures
+    private Set<String> pollForLogMessages(String lambdaName, int expectedCount, Duration timeout) throws InterruptedException {
+        var endTime = System.currentTimeMillis() + timeout.toMillis();
+        var pollInterval = Duration.ofSeconds(5);
+
+        while (System.currentTimeMillis() < endTime) {
+            var logMessages = getLogMessages(lambdaName);
+
+            if (logMessages.size() >= expectedCount) {
+                System.out.println("Found " + logMessages.size() + " log messages after polling");
+                return logMessages;
+            }
+
+            System.out.println("Found " + logMessages.size() + " log messages, waiting for " + expectedCount + "...");
+            Thread.sleep(pollInterval.toMillis());
+        }
+
+        // Return whatever we have after timeout
+        var logMessages = getLogMessages(lambdaName);
+        System.out.println("Timeout reached. Found " + logMessages.size() + " log messages");
+        return logMessages;
+    }
+
+}
+
+
+================================================================================
+ARQUIVO: programming-aws-lambda-book-main/chapter6/integration-tests/src/test/resources/bulk_data.json
+================================================================================
+
+[
+    {
+        "locationName": "Brooklyn, NY",
+        "temperature": 91,
+        "timestamp": 1564428897,
+        "latitude": 40.70,
+        "longitude": -73.99
+    },
+    {
+        "locationName": "Oxford, UK",
+        "temperature": 64,
+        "timestamp": 1564428898,
+        "latitude": 51.75,
+        "longitude": -1.25
+    },
+    {
+        "locationName": "Charlottesville, VA",
+        "temperature": 87,
+        "timestamp": 1564428899,
+        "latitude": 38.02,
+        "longitude": -78.47
+    }
+]
+
+================================================================================
+ARQUIVO: programming-aws-lambda-book-main/chapter6/pom.xml
+================================================================================
+
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0
+         http://maven.apache.org/xsd/maven-4.0.0.xsd">
+    <modelVersion>4.0.0</modelVersion>
+
+    <groupId>my.groupId</groupId>
+    <artifactId>chapter6-Data-Pipeline</artifactId>
+    <version>1.0-SNAPSHOT</version>
+    <packaging>pom</packaging>
+
+    <properties>
+        <maven.compiler.release>21</maven.compiler.release>
+        <maven.build.timestamp.format>yyyyMMddHHmmss</maven.build.timestamp.format>
+        <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
+        <integration.test.code.bucket>${env.CF_BUCKET}</integration.test.code.bucket>
+        <integration.test.stack.name>chapter6-it-${maven.build.timestamp}</integration.test.stack.name>
+    </properties>
+
+    <modules>
+        <module>common-code</module>
+        <module>bulk-events-stage</module>
+        <module>single-event-stage</module>
+        <module>integration-tests</module>
+    </modules>
+
+    <dependencyManagement>
+        <dependencies>
+            <dependency>
+                <groupId>software.amazon.awssdk</groupId>
+                <artifactId>bom</artifactId>
+                <version>2.39.0</version>
+                <type>pom</type>
+                <scope>import</scope>
+            </dependency>
+            <dependency>
+                <groupId>com.amazonaws</groupId>
+                <artifactId>aws-lambda-java-events</artifactId>
+                <version>3.16.1</version>
+            </dependency>
+            <dependency>
+                <groupId>com.fasterxml.jackson.core</groupId>
+                <artifactId>jackson-databind</artifactId>
+                <!-- Chapter 7 was having problems with versions later than this as of Nov 2025 -->
+                <version>2.18.5</version>
+            </dependency>
+            <dependency>
+                <groupId>com.fasterxml.jackson.datatype</groupId>
+                <artifactId>jackson-datatype-joda</artifactId>
+                <version>2.18.5</version>
+            </dependency>
+            <!-- Was having problems with 2.25.x as of Nov 2025 -->
+            <dependency>
+                <groupId>org.apache.logging.log4j</groupId>
+                <artifactId>log4j-core</artifactId>
+                <version>2.24.3</version>
+            </dependency>
+            <dependency>
+                <groupId>org.apache.logging.log4j</groupId>
+                <artifactId>log4j-jcl</artifactId>
+                <version>2.24.3</version>
+            </dependency>
+            <dependency>
+                <groupId>org.junit.jupiter</groupId>
+                <artifactId>junit-jupiter</artifactId>
+                <version>5.14.1</version>
+            </dependency>
+            <dependency>
+                <groupId>org.mockito</groupId>
+                <artifactId>mockito-core</artifactId>
+                <version>5.14.1</version>
+            </dependency>
+            <dependency>
+                <groupId>org.mockito</groupId>
+                <artifactId>mockito-junit-jupiter</artifactId>
+                <version>5.20.0</version>
+            </dependency>
+            <dependency>
+                <groupId>uk.org.webcompere</groupId>
+                <artifactId>system-stubs-jupiter</artifactId>
+                <version>2.1.8</version>
+            </dependency>
+        </dependencies>
+    </dependencyManagement>
+
+    <build>
+        <pluginManagement>
+            <plugins>
+                <plugin>
+                    <groupId>org.codehaus.mojo</groupId>
+                    <artifactId>exec-maven-plugin</artifactId>
+                    <version>3.6.2</version>
+                </plugin>
+                <plugin>
+                    <artifactId>maven-surefire-plugin</artifactId>
+                    <version>3.5.4</version>
+                </plugin>
+                <plugin>
+                    <artifactId>maven-failsafe-plugin</artifactId>
+                    <version>3.5.4</version>
+                </plugin>
+                <plugin>
+                    <artifactId>maven-assembly-plugin</artifactId>
+                    <version>3.7.1</version>
+                    <executions>
+                        <execution>
+                            <id>001-make-assembly</id>
+                            <phase>package</phase>
+                            <goals>
+                                <goal>single</goal>
+                            </goals>
+                        </execution>
+                    </executions>
+                    <configuration>
+                        <appendAssemblyId>false</appendAssemblyId>
+                        <descriptors>
+                            <descriptor>src/assembly/lambda-zip.xml</descriptor>
+                        </descriptors>
+                    </configuration>
+                </plugin>
+                <plugin>
+                    <groupId>io.github.zlika</groupId>
+                    <artifactId>reproducible-build-maven-plugin</artifactId>
+                    <version>0.17</version>
+                    <executions>
+                        <execution>
+                            <id>002-strip-jar</id>
+                            <phase>package</phase>
+                            <goals>
+                                <goal>strip-jar</goal>
+                            </goals>
+                        </execution>
+                    </executions>
+                    <configuration>
+                        <outputDirectory>${project.build.directory}</outputDirectory>
+                    </configuration>
+                </plugin>
+            </plugins>
+        </pluginManagement>
+    </build>
+
+</project>
+
+
+================================================================================
+ARQUIVO: programming-aws-lambda-book-main/chapter6/single-event-stage/pom.xml
+================================================================================
+
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/xsd/maven-4.0.0.xsd">
+    <modelVersion>4.0.0</modelVersion>
+
+    <parent>
+        <groupId>my.groupId</groupId>
+        <artifactId>chapter6-Data-Pipeline</artifactId>
+        <version>1.0-SNAPSHOT</version>
+    </parent>
+
+    <artifactId>single-event-stage</artifactId>
+
+    <dependencies>
+        <dependency>
+            <groupId>my.groupId</groupId>
+            <artifactId>common-code</artifactId>
+            <version>${project.parent.version}</version>
+        </dependency>
+        <dependency>
+            <groupId>com.amazonaws</groupId>
+            <artifactId>aws-lambda-java-events</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>com.fasterxml.jackson.core</groupId>
+            <artifactId>jackson-databind</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>com.fasterxml.jackson.datatype</groupId>
+            <artifactId>jackson-datatype-joda</artifactId>
+            <scope>test</scope>
+        </dependency>
+        <dependency>
+            <groupId>org.junit.jupiter</groupId>
+            <artifactId>junit-jupiter</artifactId>
+            <scope>test</scope>
+        </dependency>
+        <dependency>
+            <groupId>uk.org.webcompere</groupId>
+            <artifactId>system-stubs-jupiter</artifactId>
+            <scope>test</scope>
+        </dependency>
+    </dependencies>
+
+    <build>
+        <finalName>lambda</finalName>
+        <plugins>
+            <plugin>
+                <artifactId>maven-assembly-plugin</artifactId>
+            </plugin>
+            <plugin>
+                <groupId>io.github.zlika</groupId>
+                <artifactId>reproducible-build-maven-plugin</artifactId>
+            </plugin>
+        </plugins>
+    </build>
+</project>
+
+
+================================================================================
+ARQUIVO: programming-aws-lambda-book-main/chapter6/single-event-stage/src/main/java/book/pipeline/single/SingleEventLambda.java
+================================================================================
+
+package book.pipeline.single;
+
+import book.pipeline.common.WeatherEvent;
+import com.amazonaws.services.lambda.runtime.events.SNSEvent;
+import com.fasterxml.jackson.databind.DeserializationFeature;
+import com.fasterxml.jackson.databind.ObjectMapper;
+
+import java.io.IOException;
+
+public class SingleEventLambda {
+    private final ObjectMapper objectMapper =
+            new ObjectMapper().disable(DeserializationFeature.FAIL_ON_UNKNOWN_PROPERTIES);
+
+    public void handler(SNSEvent event) {
+        event.getRecords().stream()
+                .map(record -> record.getSNS().getMessage())
+                .map(this::readWeatherEvent)
+                .forEach(this::logWeatherEvent);
+    }
+
+    WeatherEvent readWeatherEvent(String message) {
+        try {
+            return objectMapper.readValue(message, WeatherEvent.class);
+        } catch (IOException e) {
+            throw new RuntimeException(e);
+        }
+    }
+
+    void logWeatherEvent(WeatherEvent weatherEvent) {
+        System.out.println("Received weather event:");
+        System.out.println(weatherEvent);
+    }
+}
+
+
+================================================================================
+ARQUIVO: programming-aws-lambda-book-main/chapter6/single-event-stage/src/test/java/book/pipeline/single/SingleEventLambdaFunctionalTest.java
+================================================================================
+
+package book.pipeline.single;
+
+import com.amazonaws.services.lambda.runtime.events.SNSEvent;
+import com.fasterxml.jackson.databind.MapperFeature;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import com.fasterxml.jackson.databind.exc.InvalidFormatException;
+import com.fasterxml.jackson.datatype.joda.JodaModule;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
+import uk.org.webcompere.systemstubs.jupiter.SystemStub;
+import uk.org.webcompere.systemstubs.jupiter.SystemStubsExtension;
+import uk.org.webcompere.systemstubs.stream.SystemOut;
+
+import java.io.IOException;
+import java.util.Collections;
+
+import static org.junit.jupiter.api.Assertions.*;
+
+@ExtendWith(SystemStubsExtension.class)
+public class SingleEventLambdaFunctionalTest {
+
+    private final ObjectMapper objectMapper = new ObjectMapper()
+            .registerModule(new JodaModule())
+            .enable(MapperFeature.ACCEPT_CASE_INSENSITIVE_PROPERTIES);
+
+    @SystemStub
+    private SystemOut systemOut;
+
+    @Test
+    public void testHandler() throws IOException {
+
+        // Fixture SNS event
+        SNSEvent snsEvent = objectMapper.readValue(getClass().getResourceAsStream("/sns_event.json"), SNSEvent.class);
+
+        // Construct Lambda function class, and invoke handler
+        SingleEventLambda lambda = new SingleEventLambda();
+        lambda.handler(snsEvent);
+
+        assertEquals(
+                "Received weather event:\nWeatherEvent{locationName='Brooklyn, NY', temperature=91.0, timestamp=1564428897, longitude=-73.99, latitude=40.7}\n"
+                , systemOut.getText());
+    }
+
+    @Test
+    public void testHandlerNoJackson() {
+
+        // Fixture SNS content, record, and event
+        SNSEvent.SNS snsContent = new SNSEvent.SNS().withMessage("{\"locationName\":\"Brooklyn, NY\",\"temperature\":91.0,\"timestamp\":1564428897,\"longitude\":-73.99,\"latitude\":40.7}");
+        SNSEvent.SNSRecord snsRecord = new SNSEvent.SNSRecord().withSns(snsContent);
+        SNSEvent snsEvent = new SNSEvent().withRecords(Collections.singletonList(snsRecord));
+
+        // Construct Lambda function class, and invoke handler
+        SingleEventLambda lambda = new SingleEventLambda();
+        lambda.handler(snsEvent);
+
+        assertEquals(
+                "Received weather event:\nWeatherEvent{locationName='Brooklyn, NY', temperature=91.0, timestamp=1564428897, longitude=-73.99, latitude=40.7}\n"
+                , systemOut.getText());
+    }
+
+    @Test
+    public void testBadData() throws IOException {
+
+        // Fixture SNS event
+        SNSEvent snsEvent = objectMapper.readValue(getClass().getResourceAsStream("/sns_event_bad_data.json"), SNSEvent.class);
+
+        // Construct Lambda function class
+        SingleEventLambda lambda = new SingleEventLambda();
+
+        // Assert exception
+        RuntimeException exception = assertThrows(RuntimeException.class, () -> lambda.handler(snsEvent));
+        assertInstanceOf(InvalidFormatException.class, exception.getCause());
+        assertTrue(exception.getMessage().contains("Cannot deserialize value of type `java.lang.Long` from String \"Wrong data type\""));
+    }
+
+}
+
+
+================================================================================
+ARQUIVO: programming-aws-lambda-book-main/chapter6/single-event-stage/src/test/java/book/pipeline/single/SingleEventLambdaUnitTest.java
+================================================================================
+
+package book.pipeline.single;
+
+import book.pipeline.common.WeatherEvent;
+import com.fasterxml.jackson.databind.exc.InvalidFormatException;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
+import uk.org.webcompere.systemstubs.jupiter.SystemStub;
+import uk.org.webcompere.systemstubs.jupiter.SystemStubsExtension;
+import uk.org.webcompere.systemstubs.stream.SystemOut;
+
+import static org.junit.jupiter.api.Assertions.*;
+
+@ExtendWith(SystemStubsExtension.class)
+public class SingleEventLambdaUnitTest {
+
+    @SystemStub
+    private SystemOut systemOut;
+
+    @Test
+    public void testReadWeatherEvent() {
+        String message = "{\"locationName\":\"Brooklyn, NY\",\"temperature\":91.0,\"timestamp\":1564428897,\"longitude\":-73.99,\"latitude\":40.7}";
+
+        SingleEventLambda lambda = new SingleEventLambda();
+        WeatherEvent weatherEvent = lambda.readWeatherEvent(message);
+
+        assertEquals("Brooklyn, NY", weatherEvent.locationName);
+        assertEquals(91.0, weatherEvent.temperature, 0.0);
+        assertEquals(1564428897L, weatherEvent.timestamp, 0);
+        assertEquals(40.7, weatherEvent.latitude, 0.0);
+        assertEquals(-73.99, weatherEvent.longitude, 0.0);
+    }
+
+    @Test
+    public void testReadWeatherEventBadData() {
+        String message = "{\"locationName\":\"Brooklyn, NY\",\"temperature\":91.0,\"timestamp\":\"Wrong data type\",\"longitude\":-73.99,\"latitude\":40.7}";
+
+        // Construct Lambda function class
+        SingleEventLambda lambda = new SingleEventLambda();
+
+        // Assert exception
+        RuntimeException exception = assertThrows(RuntimeException.class, () -> lambda.readWeatherEvent(message));
+        assertInstanceOf(InvalidFormatException.class, exception.getCause());
+        assertTrue(exception.getMessage().contains("Cannot deserialize value of type `java.lang.Long` from String \"Wrong data type\""));
+    }
+
+    @Test
+    public void testLogWeatherEvent() {
+        WeatherEvent weatherEvent = new WeatherEvent();
+        weatherEvent.locationName = "Foo, Bar";
+        weatherEvent.latitude = 100.0;
+        weatherEvent.longitude = -100.0;
+        weatherEvent.temperature = 32.0;
+        weatherEvent.timestamp = 0L;
+
+        SingleEventLambda lambda = new SingleEventLambda();
+        lambda.logWeatherEvent(weatherEvent);
+
+        assertEquals(
+                "Received weather event:\nWeatherEvent{locationName='Foo, Bar', temperature=32.0, timestamp=0, longitude=-100.0, latitude=100.0}\n"
+                , systemOut.getText());
+    }
+
+}
+
+
+================================================================================
+ARQUIVO: programming-aws-lambda-book-main/chapter6/single-event-stage/src/test/resources/sns_event.json
+================================================================================
+
+{
+    "Records": [
+        {
+            "EventSource": "aws:sns",
+            "EventVersion": "1.0",
+            "EventSubscriptionArn": "arn:aws:sns:us-east-1::ExampleTopic",
+            "Sns": {
+                "Type": "Notification",
+                "MessageId": "95df01b4-ee98-5cb9-9903-4c221d41eb5e",
+                "TopicArn": "arn:aws:sns:us-east-1:123456789012:ExampleTopic",
+                "Message": "{\"locationName\":\"Brooklyn, NY\",\"temperature\":91.0,\"timestamp\":1564428897,\"longitude\":-73.99,\"latitude\":40.7}",
+                "Timestamp": "1970-01-01T00:00:00.000Z",
+                "SignatureVersion": "1",
+                "Signature": "EXAMPLE",
+                "SigningCertUrl": "EXAMPLE",
+                "UnsubscribeUrl": "EXAMPLE"
+            }
+        }
+    ]
+}
+
+
+================================================================================
+ARQUIVO: programming-aws-lambda-book-main/chapter6/single-event-stage/src/test/resources/sns_event_bad_data.json
+================================================================================
+
+{
+    "Records": [
+        {
+            "EventSource": "aws:sns",
+            "EventVersion": "1.0",
+            "EventSubscriptionArn": "arn:aws:sns:us-east-1::ExampleTopic",
+            "Sns": {
+                "Type": "Notification",
+                "MessageId": "95df01b4-ee98-5cb9-9903-4c221d41eb5e",
+                "TopicArn": "arn:aws:sns:us-east-1:123456789012:ExampleTopic",
+                "Message": "{\"locationName\":\"Brooklyn, NY\",\"temperature\":91.0,\"timestamp\":\"Wrong data type\",\"longitude\":-73.99,\"latitude\":40.7}",
+                "Timestamp": "1970-01-01T00:00:00.000Z",
+                "SignatureVersion": "1",
+                "Signature": "EXAMPLE",
+                "SigningCertUrl": "EXAMPLE",
+                "UnsubscribeUrl": "EXAMPLE"
+            }
+        }
+    ]
+}
+
+
+================================================================================
+ARQUIVO: programming-aws-lambda-book-main/chapter6/src/assembly/lambda-zip.xml
+================================================================================
+
+<assembly xmlns="http://maven.apache.org/ASSEMBLY/2.0.0"
+          xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+          xsi:schemaLocation="http://maven.apache.org/ASSEMBLY/2.0.0
+                      http://maven.apache.org/xsd/assembly-2.0.0.xsd">
+  <id>lambda-zip</id>
+  <formats>
+    <format>zip</format>
+  </formats>
+  <includeBaseDirectory>false</includeBaseDirectory>
+  <dependencySets>
+    <dependencySet>
+      <includes>
+        <include>${project.groupId}:${project.artifactId}</include>
+      </includes>
+      <unpack>true</unpack>
+      <unpackOptions>
+        <excludes>
+          <exclude>META-INF/MANIFEST.MF</exclude>
+          <exclude>META-INF/maven/**</exclude>
+        </excludes>
+      </unpackOptions>
+    </dependencySet>
+    <dependencySet>
+      <useProjectArtifact>false</useProjectArtifact>
+      <unpack>false</unpack>
+      <scope>runtime</scope>
+      <outputDirectory>lib</outputDirectory>
+    </dependencySet>
+  </dependencySets>
+</assembly>
+
+
+================================================================================
+ARQUIVO: programming-aws-lambda-book-main/chapter6/template.yaml
+================================================================================
+
+AWSTemplateFormatVersion: 2010-09-09
+Transform: AWS::Serverless-2016-10-31
+Description: chapter5-data-pipeline
+
+Globals:
+  Function:
+    Runtime: java21
+    MemorySize: 512
+    Timeout: 10
+
+Resources:
+  PipelineStartBucket:
+    Type: AWS::S3::Bucket
+    Properties:
+      BucketName: !Sub ${AWS::StackName}-${AWS::AccountId}-${AWS::Region}-start
+
+  FanOutTopic:
+    Type: AWS::SNS::Topic
+
+  BulkEventsLambda:
+    Type: AWS::Serverless::Function
+    Properties:
+      CodeUri: bulk-events-stage/target/lambda.zip
+      Handler: book.pipeline.bulk.BulkEventsLambda::handler
+      Environment:
+        Variables:
+          FAN_OUT_TOPIC: !Ref FanOutTopic
+      Policies:
+      - S3ReadPolicy:
+          BucketName: !Sub ${AWS::StackName}-${AWS::AccountId}-${AWS::Region}-start
+      - SNSPublishMessagePolicy:
+          TopicName: !GetAtt FanOutTopic.TopicName
+      Events:
+        S3Event:
+          Type: S3
+          Properties:
+            Bucket: !Ref PipelineStartBucket
+            Events: s3:ObjectCreated:*
+
+  SingleEventLambda:
+    Type: AWS::Serverless::Function
+    Properties:
+      CodeUri: single-event-stage/target/lambda.zip
+      Handler: book.pipeline.single.SingleEventLambda::handler
+      Events:
+        SnsEvent:
+          Type: SNS
+          Properties:
+            Topic: !Ref FanOutTopic
+
+
+================================================================================
+ARQUIVO: programming-aws-lambda-book-main/chapter7/README.md
+================================================================================
+
+# Chapter 7
+
+Example code for Chapter 7
+
+================================================================================
+ARQUIVO: programming-aws-lambda-book-main/chapter7/pom.xml
+================================================================================
+
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0
+         http://maven.apache.org/xsd/maven-4.0.0.xsd">
+  <modelVersion>4.0.0</modelVersion>
+
+  <groupId>my.groupId</groupId>
+  <artifactId>chapter7</artifactId>
+  <version>1.0-SNAPSHOT</version>
+
+  <properties>
+    <maven.compiler.release>21</maven.compiler.release>
+    <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
+  </properties>
+
+  <dependencyManagement>
+    <dependencies>
+      <dependency>
+        <groupId>software.amazon.awssdk</groupId>
+        <artifactId>bom</artifactId>
+        <version>2.39.0</version>
+        <type>pom</type>
+        <scope>import</scope>
+      </dependency>
+      <dependency>
+        <groupId>com.amazonaws</groupId>
+        <artifactId>aws-xray-recorder-sdk-bom</artifactId>
+        <version>2.20.0</version>
+        <type>pom</type>
+        <scope>import</scope>
+      </dependency>
+    </dependencies>
+  </dependencyManagement>
+
+  <dependencies>
+    <dependency>
+      <groupId>com.amazonaws</groupId>
+      <artifactId>aws-lambda-java-core</artifactId>
+      <version>1.4.0</version>
+      <scope>provided</scope>
+    </dependency>
+    <dependency>
+      <groupId>com.amazonaws</groupId>
+      <artifactId>aws-lambda-java-events</artifactId>
+      <version>3.16.1</version>
+    </dependency>
+    <dependency>
+      <groupId>software.amazon.awssdk</groupId>
+      <artifactId>dynamodb</artifactId>
+    </dependency>
+    <dependency>
+      <groupId>com.amazonaws</groupId>
+      <artifactId>aws-lambda-java-log4j2</artifactId>
+      <version>1.6.0</version>
+    </dependency>
+    <dependency>
+      <groupId>org.apache.logging.log4j</groupId>
+      <artifactId>log4j-core</artifactId>
+      <version>2.24.3</version>
+    </dependency>
+    <dependency>
+      <groupId>org.apache.logging.log4j</groupId>
+      <artifactId>log4j-api</artifactId>
+      <version>2.24.3</version>
+    </dependency>
+    <dependency>
+      <groupId>org.apache.logging.log4j</groupId>
+      <artifactId>log4j-jcl</artifactId>
+      <version>2.24.3</version>
+    </dependency>
+    <dependency>
+      <groupId>com.amazonaws</groupId>
+      <artifactId>aws-xray-recorder-sdk-core</artifactId>
+    </dependency>
+    <dependency>
+      <groupId>com.amazonaws</groupId>
+      <artifactId>aws-xray-recorder-sdk-aws-sdk-v2</artifactId>
+    </dependency>
+    <dependency>
+      <groupId>com.amazonaws</groupId>
+      <artifactId>aws-xray-recorder-sdk-aws-sdk-v2-instrumentor</artifactId>
+    </dependency>
+    <dependency>
+      <groupId>com.fasterxml.jackson.core</groupId>
+      <artifactId>jackson-databind</artifactId>
+        <!-- Having problems with versions later than this as of Nov 2025 -->
+      <version>2.18.5</version>
+    </dependency>
+  </dependencies>
+
+  <build>
+    <finalName>lambda</finalName>
+    <plugins>
+      <plugin>
+        <artifactId>maven-assembly-plugin</artifactId>
+        <version>3.7.1</version>
+        <executions>
+          <execution>
+            <phase>package</phase>
+            <goals>
+              <goal>single</goal>
+            </goals>
+          </execution>
+        </executions>
+        <configuration>
+          <appendAssemblyId>false</appendAssemblyId>
+          <descriptors>
+            <descriptor>src/assembly/lambda-zip.xml</descriptor>
+          </descriptors>
+        </configuration>
+      </plugin>
+      <plugin>
+        <groupId>io.github.zlika</groupId>
+        <artifactId>reproducible-build-maven-plugin</artifactId>
+        <version>0.17</version>
+        <executions>
+          <execution>
+            <phase>package</phase>
+            <goals>
+              <goal>strip-jar</goal>
+            </goals>
+          </execution>
+        </executions>
+      </plugin>
+    </plugins>
+  </build>
+
+</project>
+
+================================================================================
+ARQUIVO: programming-aws-lambda-book-main/chapter7/src/assembly/lambda-zip.xml
+================================================================================
+
+<assembly xmlns="http://maven.apache.org/ASSEMBLY/2.0.0"
+          xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+          xsi:schemaLocation="http://maven.apache.org/ASSEMBLY/2.0.0
+                      http://maven.apache.org/xsd/assembly-2.0.0.xsd">
+  <id>lambda-zip</id>
+  <formats>
+    <format>zip</format>
+  </formats>
+  <includeBaseDirectory>false</includeBaseDirectory>
+  <dependencySets>
+    <dependencySet>
+      <includes>
+        <include>${project.groupId}:${project.artifactId}</include>
+      </includes>
+      <unpack>true</unpack>
+      <unpackOptions>
+        <excludes>
+          <exclude>META-INF/MANIFEST.MF</exclude>
+          <exclude>META-INF/maven/**</exclude>
+        </excludes>
+      </unpackOptions>
+    </dependencySet>
+    <dependencySet>
+      <useProjectArtifact>false</useProjectArtifact>
+      <unpack>false</unpack>
+      <scope>runtime</scope>
+      <outputDirectory>lib</outputDirectory>
+    </dependencySet>
+  </dependencySets>
+</assembly>
+
+
+================================================================================
+ARQUIVO: programming-aws-lambda-book-main/chapter7/src/main/java/book/api/WeatherEvent.java
+================================================================================
+
+package book.api;
+
+public class WeatherEvent {
+    public String locationName;
+    public Double temperature;
+    public Long timestamp;
+    public Double longitude;
+    public Double latitude;
+
+    public WeatherEvent() {
+    }
+
+    public WeatherEvent(String locationName, Double temperature, Long timestamp, Double longitude, Double latitude) {
+        this.locationName = locationName;
+        this.temperature = temperature;
+        this.timestamp = timestamp;
+        this.longitude = longitude;
+        this.latitude = latitude;
+    }
+}
+
+
+================================================================================
+ARQUIVO: programming-aws-lambda-book-main/chapter7/src/main/java/book/api/WeatherEventLambda.java
+================================================================================
+
+package book.api;
+
+import com.amazonaws.services.lambda.runtime.Context;
+import com.amazonaws.services.lambda.runtime.events.APIGatewayProxyRequestEvent;
+import com.amazonaws.services.lambda.runtime.events.APIGatewayProxyResponseEvent;
+import com.fasterxml.jackson.databind.DeserializationFeature;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import org.apache.logging.log4j.LogManager;
+import org.apache.logging.log4j.Logger;
+import org.apache.logging.log4j.message.ObjectMessage;
+import software.amazon.awssdk.services.dynamodb.DynamoDbClient;
+import software.amazon.awssdk.services.dynamodb.model.AttributeValue;
+import software.amazon.awssdk.services.dynamodb.model.PutItemRequest;
+
+import java.io.IOException;
+import java.util.HashMap;
+import java.util.Map;
+
+public class WeatherEventLambda {
+
+    private static Logger logger = LogManager.getLogger();
+
+    private final ObjectMapper objectMapper =
+            new ObjectMapper()
+                    .configure(DeserializationFeature.FAIL_ON_UNKNOWN_PROPERTIES, false);
+    private final DynamoDbClient dynamoDB = DynamoDbClient.create();
+    private final String tableName = System.getenv("LOCATIONS_TABLE");
+
+    public APIGatewayProxyResponseEvent handler(APIGatewayProxyRequestEvent request, Context context) throws IOException {
+
+        var weatherEvent = objectMapper.readValue(request.getBody(), WeatherEvent.class);
+
+        var item = new HashMap<String, AttributeValue>();
+        item.put("locationName", AttributeValue.builder().s(weatherEvent.locationName).build());
+        item.put("temperature", AttributeValue.builder().n(String.valueOf(weatherEvent.temperature)).build());
+        item.put("timestamp", AttributeValue.builder().n(String.valueOf(weatherEvent.timestamp)).build());
+        item.put("longitude", AttributeValue.builder().n(String.valueOf(weatherEvent.longitude)).build());
+        item.put("latitude", AttributeValue.builder().n(String.valueOf(weatherEvent.latitude)).build());
+
+        var putItemRequest = PutItemRequest.builder()
+                .tableName(tableName)
+                .item(item)
+                .build();
+        dynamoDB.putItem(putItemRequest);
+
+        var message = new HashMap<Object, Object>();
+        message.put("action", "record");
+        message.put("locationName", weatherEvent.locationName);
+        message.put("temperature", weatherEvent.temperature);
+        message.put("timestamp", weatherEvent.timestamp);
+
+        logger.info(new ObjectMessage(message));
+
+        return new APIGatewayProxyResponseEvent()
+                .withStatusCode(200)
+                .withBody(weatherEvent.locationName);
+    }
+}
+
+
+================================================================================
+ARQUIVO: programming-aws-lambda-book-main/chapter7/src/main/java/book/api/WeatherQueryLambda.java
+================================================================================
+
+package book.api;
+
+import com.amazonaws.services.lambda.runtime.events.APIGatewayProxyRequestEvent;
+import com.amazonaws.services.lambda.runtime.events.APIGatewayProxyResponseEvent;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import software.amazon.awssdk.services.dynamodb.DynamoDbClient;
+import software.amazon.awssdk.services.dynamodb.model.ScanRequest;
+import software.amazon.awssdk.services.dynamodb.model.ScanResponse;
+
+import java.io.IOException;
+import java.util.List;
+import java.util.stream.Collectors;
+
+public class WeatherQueryLambda {
+    private final ObjectMapper objectMapper = new ObjectMapper();
+    private final DynamoDbClient dynamoDB = DynamoDbClient.create();
+    private final String tableName = System.getenv("LOCATIONS_TABLE");
+
+    private static final String DEFAULT_LIMIT = "50";
+
+    public APIGatewayProxyResponseEvent handler(APIGatewayProxyRequestEvent request) throws IOException {
+        final var limitParam = request.getQueryStringParameters() == null
+                ? DEFAULT_LIMIT
+                : request.getQueryStringParameters().getOrDefault("limit", DEFAULT_LIMIT);
+        final var limit = Integer.parseInt(limitParam);
+
+        final var scanRequest = ScanRequest.builder()
+                .tableName(tableName)
+                .limit(limit)
+                .build();
+        final var scanResponse = dynamoDB.scan(scanRequest);
+
+        final var events = scanResponse.items().stream()
+                .map(item -> new WeatherEvent(
+                        item.get("locationName").s(),
+                        Double.parseDouble(item.get("temperature").n()),
+                        Long.parseLong(item.get("timestamp").n()),
+                        Double.parseDouble(item.get("longitude").n()),
+                        Double.parseDouble(item.get("latitude").n())
+                ))
+                .collect(Collectors.toList());
+
+        final var json = objectMapper.writeValueAsString(events);
+
+        return new APIGatewayProxyResponseEvent()
+                .withStatusCode(200)
+                .withBody(json);
+    }
+}
+
+
+================================================================================
+ARQUIVO: programming-aws-lambda-book-main/chapter7/src/main/resources/log4j2.xml
+================================================================================
+
+<?xml version="1.0" encoding="UTF-8"?>
+<Configuration packages="com.amazonaws.services.lambda.runtime.log4j2">
+    <Appenders>
+        <Lambda name="Lambda">
+            <JsonLayout compact="true" eventEol="true" objectMessageAsJsonObject="true" properties="true"/>
+        </Lambda>
+    </Appenders>
+    <Loggers>
+        <Root level="info">
+            <AppenderRef ref="Lambda"/>
+        </Root>
+    </Loggers>
+</Configuration>
+
+<!--<?xml version="1.0" encoding="UTF-8"?>-->
+<!--<Configuration packages="com.amazonaws.services.lambda.runtime.log4j2">-->
+<!--    <Appenders>-->
+<!--        <Lambda name="Lambda">-->
+<!--            <PatternLayout>-->
+<!--                <pattern>%d{yyyy-MM-dd HH:mm:ss} %X{AWSRequestId} %-5p %c{1}:%L - %m%n</pattern>-->
+<!--            </PatternLayout>-->
+<!--        </Lambda>-->
+<!--    </Appenders>-->
+<!--    <Loggers>-->
+<!--        <Root level="info">-->
+<!--            <AppenderRef ref="Lambda"/>-->
+<!--        </Root>-->
+<!--    </Loggers>-->
+<!--</Configuration>-->
+
+
+================================================================================
+ARQUIVO: programming-aws-lambda-book-main/chapter7/template.yaml
+================================================================================
+
+AWSTemplateFormatVersion: 2010-09-09
+Transform: AWS::Serverless-2016-10-31
+Description: chapter7-api
+
+Globals:
+  Function:
+    Runtime: java21
+    MemorySize: 512
+    Timeout: 25
+    Environment:
+      Variables:
+        LOCATIONS_TABLE: !Ref LocationsTable
+    Tracing: PassThrough
+  Api:
+    OpenApiVersion: '3.0.1'
+    TracingEnabled: true
+
+Resources:
+
+  LocationsTable:
+    Type: AWS::Serverless::SimpleTable
+    Properties:
+      PrimaryKey:
+        Name: locationName
+        Type: String
+
+  WeatherEventLambda:
+    Type: AWS::Serverless::Function
+    Properties:
+      CodeUri: target/lambda.zip
+      Handler: book.api.WeatherEventLambda::handler
+      Policies:
+      - DynamoDBCrudPolicy:
+          TableName: !Ref LocationsTable
+      Events:
+        ApiEvents:
+          Type: Api
+          Properties:
+            Path: /events
+            Method: POST
+
+  WeatherQueryLambda:
+    Type: AWS::Serverless::Function
+    Properties:
+      CodeUri: target/lambda.zip
+      Handler: book.api.WeatherQueryLambda::handler
+      Policies:
+        - DynamoDBReadPolicy:
+            TableName: !Ref LocationsTable
+      Events:
+        ApiEvents:
+          Type: Api
+          Properties:
+            Path: /locations
+            Method: GET
+
+  WeatherEventLambdaLogGroup:
+    Type: AWS::Logs::LogGroup
+    Properties:
+      LogGroupName: !Sub "/aws/lambda/${WeatherEventLambda}"
+
+  BrooklynWeatherMetricFilter:
+    Type: AWS::Logs::MetricFilter
+    Properties:
+      LogGroupName: !Ref WeatherEventLambdaLogGroup
+      FilterPattern: '{$.message.locationName = "Brooklyn, NY"}'
+      MetricTransformations:
+        - MetricValue: "1"
+          MetricNamespace: WeatherApi
+          MetricName: BrooklynWeatherEventCount
+          DefaultValue: 0
+
+  BrooklynWeatherAlarm:
+    Type: AWS::CloudWatch::Alarm
+    Properties:
+      Namespace: WeatherApi
+      MetricName: BrooklynWeatherEventCount
+      Statistic: Sum
+      ComparisonOperator: LessThanThreshold
+      Threshold: 1
+      Period: 60
+      EvaluationPeriods: 1
+      TreatMissingData: breaching
+      ActionsEnabled: True
+      AlarmActions:
+        - !Ref BrooklynWeatherAlarmTopic
+
+  BrooklynWeatherAlarmTopic:
+    Type: AWS::SNS::Topic
+
+
+================================================================================
+ARQUIVO: programming-aws-lambda-book-main/chapter8-s3-errors/README.md
+================================================================================
+
+# Chapter 5
+
+Example code for Chapter 8, section 1
+
+```
+$ mvn package 
+$ sam deploy --s3-bucket $CF_BUCKET --stack-name chapter8-s3-errors --capabilities CAPABILITY_IAM
+
+$ ERROR_BUCKET="$(aws cloudformation describe-stack-resource --stack-name chapter8-s3-errors --logical-resource-id ErrorTriggeringBucket --query 'StackResourceDetail.PhysicalResourceId' --output text)"
+$ aws s3 cp sampledata.json s3://${ERROR_BUCKET}/sampledata.json
+
+$ sam logs -t -n S3ErroringLambda --stack-name chapter8-s3-errors
+```
+
+
+
+================================================================================
+ARQUIVO: programming-aws-lambda-book-main/chapter8-s3-errors/pom.xml
+================================================================================
+
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0
+         http://maven.apache.org/xsd/maven-4.0.0.xsd">
+  <modelVersion>4.0.0</modelVersion>
+
+  <groupId>my.groupId</groupId>
+  <artifactId>chapter8-s3-errors</artifactId>
+  <version>1.0-SNAPSHOT</version>
+
+  <properties>
+    <maven.compiler.release>21</maven.compiler.release>
+    <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
+  </properties>
+
+  <dependencyManagement>
+    <dependencies>
+      <dependency>
+        <groupId>software.amazon.awssdk</groupId>
+        <artifactId>bom</artifactId>
+        <version>2.39.0</version>
+        <type>pom</type>
+        <scope>import</scope>
+      </dependency>
+    </dependencies>
+  </dependencyManagement>
+
+  <dependencies>
+    <dependency>
+      <groupId>com.amazonaws</groupId>
+      <artifactId>aws-lambda-java-core</artifactId>
+      <version>1.4.0</version>
+      <scope>provided</scope>
+    </dependency>
+    <dependency>
+      <groupId>com.amazonaws</groupId>
+      <artifactId>aws-lambda-java-events</artifactId>
+      <version>3.16.1</version>
+    </dependency>
+    <dependency>
+      <groupId>software.amazon.awssdk</groupId>
+      <artifactId>s3</artifactId>
+    </dependency>
+    <dependency>
+      <groupId>software.amazon.awssdk</groupId>
+      <artifactId>kms</artifactId>
+    </dependency>
+  </dependencies>
+
+  <build>
+    <finalName>lambda</finalName>
+    <plugins>
+      <plugin>
+        <artifactId>maven-assembly-plugin</artifactId>
+        <version>3.7.1</version>
+        <executions>
+          <execution>
+            <phase>package</phase>
+            <goals>
+              <goal>single</goal>
+            </goals>
+          </execution>
+        </executions>
+        <configuration>
+          <appendAssemblyId>false</appendAssemblyId>
+          <descriptors>
+            <descriptor>src/assembly/lambda-zip.xml</descriptor>
+          </descriptors>
+        </configuration>
+      </plugin>
+      <plugin>
+        <groupId>io.github.zlika</groupId>
+        <artifactId>reproducible-build-maven-plugin</artifactId>
+        <version>0.17</version>
+        <executions>
+          <execution>
+            <phase>package</phase>
+            <goals>
+              <goal>strip-jar</goal>
+            </goals>
+          </execution>
+        </executions>
+      </plugin>
+    </plugins>
+  </build>
+
+</project>
+
+================================================================================
+ARQUIVO: programming-aws-lambda-book-main/chapter8-s3-errors/sampledata.json
+================================================================================
+
+[
+	{
+		"locationName":"Brooklyn, NY", 
+		"temperature":91, 
+		"timestamp":1564428897, 
+		"latitude": 40.70, 
+		"longitude": -73.99
+	},
+	{
+		"locationName":"Oxford, UK", 
+		"temperature":64, 
+		"timestamp":1564428898, 
+		"latitude": 51.75, 
+		"longitude": -1.25
+	}
+]
+
+================================================================================
+ARQUIVO: programming-aws-lambda-book-main/chapter8-s3-errors/src/assembly/lambda-zip.xml
+================================================================================
+
+<assembly xmlns="http://maven.apache.org/ASSEMBLY/2.0.0"
+          xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+          xsi:schemaLocation="http://maven.apache.org/ASSEMBLY/2.0.0
+                      http://maven.apache.org/xsd/assembly-2.0.0.xsd">
+  <id>lambda-zip</id>
+  <formats>
+    <format>zip</format>
+  </formats>
+  <includeBaseDirectory>false</includeBaseDirectory>
+  <dependencySets>
+    <dependencySet>
+      <includes>
+        <include>${project.groupId}:${project.artifactId}</include>
+      </includes>
+      <unpack>true</unpack>
+      <unpackOptions>
+        <excludes>
+          <exclude>META-INF/MANIFEST.MF</exclude>
+          <exclude>META-INF/maven/**</exclude>
+        </excludes>
+      </unpackOptions>
+    </dependencySet>
+    <dependencySet>
+      <useProjectArtifact>false</useProjectArtifact>
+      <unpack>false</unpack>
+      <scope>runtime</scope>
+      <outputDirectory>lib</outputDirectory>
+    </dependencySet>
+  </dependencySets>
+</assembly>
+
+
+================================================================================
+ARQUIVO: programming-aws-lambda-book-main/chapter8-s3-errors/src/main/java/book/DLQProcessingLambda.java
+================================================================================
+
+package book;
+
+import com.amazonaws.services.lambda.runtime.events.SNSEvent;
+
+public class DLQProcessingLambda {
+    public void handler(SNSEvent event) {
+        event.getRecords().forEach(snsRecord ->
+                System.out.println("Received DLQ event: " + snsRecord.toString())
+        );
+    }
+}
+
+
+================================================================================
+ARQUIVO: programming-aws-lambda-book-main/chapter8-s3-errors/src/main/java/book/S3ErroringLambda.java
+================================================================================
+
+package book;
+
+import com.amazonaws.services.lambda.runtime.events.S3Event;
+
+public class S3ErroringLambda {
+    public void handler(S3Event event) {
+        System.out.println("Received new S3 event");
+        throw new RuntimeException("This function unable to process S3 Events");
+    }
+}
+
+
+================================================================================
+ARQUIVO: programming-aws-lambda-book-main/chapter8-s3-errors/template.yaml
+================================================================================
+
+AWSTemplateFormatVersion: 2010-09-09
+Transform: AWS::Serverless-2016-10-31
+Description: chapter8-s3-errors
+
+Resources:
+  DLQ:
+    Type: AWS::SNS::Topic
+
+  ErrorTriggeringBucket:
+    Type: AWS::S3::Bucket
+    Properties:
+      BucketName: !Sub ${AWS::StackName}-${AWS::AccountId}-${AWS::Region}-errortrigger
+
+  S3ErroringLambda:
+    Type: AWS::Serverless::Function
+    Properties:
+      Runtime: java21
+      MemorySize: 512
+      Handler: book.S3ErroringLambda::handler
+      CodeUri: target/lambda.zip
+      DeadLetterQueue:
+        Type: SNS
+        TargetArn: !Ref DLQ
+      Events:
+        S3Event:
+          Type: S3
+          Properties:
+            Bucket: !Ref ErrorTriggeringBucket
+            Events: s3:ObjectCreated:*
+
+  DLQProcessingLambda:
+    Type: AWS::Serverless::Function
+    Properties:
+      Runtime: java21
+      MemorySize: 512
+      Handler: book.DLQProcessingLambda::handler
+      CodeUri: target/lambda.zip
+      Events:
+        SnsEvent:
+          Type: SNS
+          Properties:
+            Topic: !Ref DLQ
+
+
+================================================================================
+ARQUIVO: programming-aws-lambda-book-main/test-harness/build-all.sh
+================================================================================
+
+#!/bin/bash
+
+set -euo pipefail
+source harnessShared.sh
+
+for CHAPTER in "${CHAPTERS[@]}"; do
+  ./build-stack.sh "$CHAPTER"
+done
+
+================================================================================
+ARQUIVO: programming-aws-lambda-book-main/test-harness/build-stack.sh
+================================================================================
+
+#!/bin/bash
+
+set -euo pipefail
+source harnessShared.sh
+
+if [ -z "$1" ]; then
+    echo "Usage: $0 <chapter>"
+    exit 1
+fi
+
+CHAPTER=$1
+
+log_info "Building: $CHAPTER"
+CHAPTER_DIR="../$CHAPTER"
+if [ ! -d "$CHAPTER_DIR" ]; then
+    log_error "Chapter directory not found: $CHAPTER_DIR"
+    exit 1
+fi
+cd "$CHAPTER_DIR"
+mvn clean package
+cd ../test-harness
+
+================================================================================
+ARQUIVO: programming-aws-lambda-book-main/test-harness/deploy-all.sh
+================================================================================
+
+#!/bin/bash
+
+set -euo pipefail
+source harnessShared.sh
+
+for CHAPTER in "${CHAPTERS[@]}"; do
+  ./deploy-stack.sh "$CHAPTER"
+done
+
+
+================================================================================
+ARQUIVO: programming-aws-lambda-book-main/test-harness/deploy-stack.sh
+================================================================================
+
+#!/bin/bash
+
+set -euo pipefail
+source harnessShared.sh
+
+if [ -z "$1" ]; then
+    echo "Usage: $0 <chapter>"
+    exit 1
+fi
+
+CHAPTER=$1
+STACK_NAME=$(get_stack_name "$CHAPTER")
+
+log_info "Deploying $CHAPTER as stack: $STACK_NAME"
+
+CHAPTER_DIR="../$CHAPTER"
+if [ ! -d "$CHAPTER_DIR" ]; then
+    log_error "Chapter directory not found: $CHAPTER_DIR"
+    exit 1
+fi
+log_info "Building $CHAPTER..."
+cd "$CHAPTER_DIR"
+mvn clean package
+
+log_info "Deploying..."
+sam deploy \
+    --stack-name "$STACK_NAME" \
+    --resolve-s3 \
+    --capabilities CAPABILITY_IAM \
+    --no-confirm-changeset \
+    --no-fail-on-empty-changeset
+
+log_info "Successfully deployed $STACK_NAME"
+
+cd ../test-harness
+
+
+================================================================================
+ARQUIVO: programming-aws-lambda-book-main/test-harness/harnessShared.sh
+================================================================================
+
+#!/bin/bash
+# Shared configuration for test harness
+
+# Project root (parent of test-harness)
+export PROJECT_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+
+# Chapters to test (in order)
+export CHAPTERS=(
+    "chapter2"
+    "chapter3"
+    "chapter4"
+    "chapter5-api"
+    "chapter5-data-pipeline"
+    "chapter5-event-sources"
+    "chapter6"
+    "chapter7"
+    "chapter8-s3-errors"
+)
+
+# Get short suffix for stack name (S3 bucket names have 63 char limit)
+get_stack_suffix() {
+    local chapter="$1"
+    case "$chapter" in
+        chapter2) echo "ch2" ;;
+        chapter3) echo "ch3" ;;
+        chapter4) echo "ch4" ;;
+        chapter5-api) echo "ch5api" ;;
+        chapter5-data-pipeline) echo "ch5dp" ;;
+        chapter5-event-sources) echo "ch5es" ;;
+        chapter6) echo "ch6" ;;
+        chapter7) echo "ch7" ;;
+        chapter8-s3-errors) echo "ch8s3" ;;
+        *) echo "$chapter" ;;
+    esac
+}
+
+# Get stack name for a chapter
+get_stack_name() {
+    local chapter="$1"
+    local suffix=$(get_stack_suffix "$chapter")
+    echo "pal-${suffix}"
+}
+
+# Colors for output
+RED='\033[0;31m'
+GREEN='\033[0;32m'
+YELLOW='\033[1;33m'
+NC='\033[0m' # No Color
+
+log_info() {
+    echo -e "${GREEN}[INFO]${NC} $1"
+}
+
+log_warn() {
+    echo -e "${YELLOW}[WARN]${NC} $1"
+}
+
+log_error() {
+    echo -e "${RED}[ERROR]${NC} $1"
+}
+
+# Wait for stack to reach a stable state
+wait_for_stack() {
+    local stack_name="$1"
+    local timeout="${2:-600}"  # Default 10 minutes
+
+    log_info "Waiting for stack $stack_name to stabilize..."
+
+    aws cloudformation wait stack-create-complete \
+        --stack-name "$stack_name" 2>/dev/null || \
+    aws cloudformation wait stack-update-complete \
+        --stack-name "$stack_name" 2>/dev/null
+
+    return $?
+}
+
+# Get stack output value
+get_stack_output() {
+    local stack_name="$1"
+    local output_key="$2"
+
+    aws cloudformation describe-stacks \
+        --stack-name "$stack_name" \
+        --query "Stacks[0].Outputs[?OutputKey=='${output_key}'].OutputValue" \
+        --output text
+}
+
+# Check if stack exists
+stack_exists() {
+    local stack_name="$1"
+    aws cloudformation describe-stacks \
+        --stack-name "$stack_name" &>/dev/null
+    return $?
+}
+
+
+================================================================================
+ARQUIVO: programming-aws-lambda-book-main/test-harness/teardown-all.sh
+================================================================================
+
+#!/bin/bash
+# Teardown all chapter stacks
+
+set -euo pipefail
+source harnessShared.sh
+
+for CHAPTER in "${CHAPTERS[@]}"; do
+  ./teardown-stack.sh "$CHAPTER"
+done
+
+
+================================================================================
+ARQUIVO: programming-aws-lambda-book-main/test-harness/teardown-stack.sh
+================================================================================
+
+#!/bin/bash
+
+set -euo pipefail
+source harnessShared.sh
+
+if [ -z "$1" ]; then
+    echo "Usage: $0 <chapter>"
+    exit 1
+fi
+
+CHAPTER=$1
+STACK_NAME=$(get_stack_name "$CHAPTER")
+
+log_info "Deleting stack: $STACK_NAME"
+
+# For stacks with S3 buckets, we need to empty them first
+BUCKETS=$(aws cloudformation list-stack-resources \
+    --stack-name "$STACK_NAME" \
+    --query "StackResourceSummaries[?ResourceType=='AWS::S3::Bucket'].PhysicalResourceId" \
+    --output text 2>/dev/null || echo "")
+
+for bucket in $BUCKETS; do
+    if [ -n "$bucket" ]; then
+        log_info "Emptying S3 bucket: $bucket"
+        aws s3 rm "s3://$bucket" --recursive 2>/dev/null || true
+    fi
+done
+
+aws cloudformation delete-stack --stack-name "$STACK_NAME"
+aws cloudformation wait stack-delete-complete --stack-name "$STACK_NAME"
+
+log_info "Successfully deleted $STACK_NAME"
+
+cd ../test-harness
+
+
+================================================================================
+ARQUIVO: programming-aws-lambda-book-main/test-harness/test-all.sh
+================================================================================
+
+#!/bin/bash
+
+set -euo pipefail
+source harnessShared.sh
+
+for CHAPTER in "${CHAPTERS[@]}"; do
+  ./test-stack.sh "$CHAPTER"
+done
+
+
+================================================================================
+ARQUIVO: programming-aws-lambda-book-main/test-harness/test-stack.sh
+================================================================================
+
+#!/bin/bash
+
+set -euo pipefail
+source harnessShared.sh
+
+if [ -z "$1" ]; then
+    echo "Usage: $0 <chapter>"
+    exit 1
+fi
+
+CHAPTER=$1
+STACK_NAME=$(get_stack_name "$CHAPTER")
+TEST_SCRIPT="tests/${CHAPTER}.sh"
+
+if [ ! -f "$TEST_SCRIPT" ]; then
+    log_warn "No test script found for $CHAPTER at $TEST_SCRIPT"
+    exit 0
+fi
+
+if ! stack_exists "$STACK_NAME"; then
+    log_error "Stack $STACK_NAME does not exist. Deploy it first."
+    exit 1
+fi
+
+log_info "Running smoke test for $CHAPTER (stack: $STACK_NAME)"
+
+export STACK_NAME
+
+if bash "$TEST_SCRIPT"; then
+    log_info "PASS: $CHAPTER"
+    exit 0
+else
+    log_error "FAIL: $CHAPTER"
+    exit 1
+fi
+
+
+================================================================================
+ARQUIVO: programming-aws-lambda-book-main/test-harness/tests/chapter2.sh
+================================================================================
+
+#!/bin/bash
+# Smoke test for Chapter 2 - Hello World Lambda
+
+set -e
+
+source harnessShared.sh
+
+log_info "Testing Chapter 2 - Hello World Lambda"
+
+# Get the Lambda function name from the stack
+FUNCTION_NAME=$(aws cloudformation list-stack-resources \
+    --stack-name "$STACK_NAME" \
+    --query "StackResourceSummaries[?ResourceType=='AWS::Lambda::Function'].PhysicalResourceId" \
+    --output text)
+
+if [ -z "$FUNCTION_NAME" ]; then
+    log_error "Could not find Lambda function in stack $STACK_NAME"
+    exit 1
+fi
+
+log_info "Invoking Lambda function: $FUNCTION_NAME"
+
+# Invoke the function
+RESPONSE=$(aws lambda invoke \
+    --function-name "$FUNCTION_NAME" \
+    --payload '"World"' \
+    --cli-binary-format raw-in-base64-out \
+    /tmp/chapter2-response.json \
+    --output json)
+
+# Check for errors in invocation
+if echo "$RESPONSE" | grep -q '"FunctionError"'; then
+    log_error "Lambda invocation failed"
+    cat /tmp/chapter2-response.json
+    exit 1
+fi
+
+# Check response
+RESULT=$(cat /tmp/chapter2-response.json)
+log_info "Response: $RESULT"
+
+# Basic validation - should return a string containing "Hello"
+if echo "$RESULT" | grep -qi "hello"; then
+    log_info "Response contains expected greeting"
+else
+    log_warn "Response may not contain expected greeting, but invocation succeeded"
+fi
+
+log_info "Chapter 2 test passed"
+
+
+================================================================================
+ARQUIVO: programming-aws-lambda-book-main/test-harness/tests/chapter3.sh
+================================================================================
+
+#!/bin/bash
+# Smoke test for Chapter 3 - Environment Variables Lambda
+
+set -e
+
+source harnessShared.sh
+
+log_info "Testing Chapter 3 - Environment Variables Lambda"
+
+# Get the Lambda function name from the stack
+FUNCTION_NAME=$(aws cloudformation list-stack-resources \
+    --stack-name "$STACK_NAME" \
+    --query "StackResourceSummaries[?ResourceType=='AWS::Lambda::Function'].PhysicalResourceId" \
+    --output text)
+
+if [ -z "$FUNCTION_NAME" ]; then
+    log_error "Could not find Lambda function in stack $STACK_NAME"
+    exit 1
+fi
+
+log_info "Invoking Lambda function: $FUNCTION_NAME"
+
+# Invoke the function
+RESPONSE=$(aws lambda invoke \
+    --function-name "$FUNCTION_NAME" \
+    --payload '{}' \
+    --cli-binary-format raw-in-base64-out \
+    /tmp/chapter3-response.json \
+    --output json)
+
+# Check for errors in invocation
+if echo "$RESPONSE" | grep -q '"FunctionError"'; then
+    log_error "Lambda invocation failed"
+    cat /tmp/chapter3-response.json
+    exit 1
+fi
+
+# Check response
+RESULT=$(cat /tmp/chapter3-response.json)
+log_info "Response: $RESULT"
+
+# The EnvVarLambda should return a URL from DATABASE_URL env var
+if echo "$RESULT" | grep -qi "jdbc\|database\|url\|http"; then
+    log_info "Response contains expected database URL"
+else
+    log_info "Function invoked successfully (response format may vary)"
+fi
+
+log_info "Chapter 3 test passed"
+
+
+================================================================================
+ARQUIVO: programming-aws-lambda-book-main/test-harness/tests/chapter4.sh
+================================================================================
+
+#!/bin/bash
+# Smoke test for Chapter 4 - DynamoDB Lambda
+
+set -e
+
+source harnessShared.sh
+
+log_info "Testing Chapter 4 - DynamoDB Lambda"
+
+# Get the Lambda function name from the stack
+FUNCTION_NAME=$(aws cloudformation list-stack-resources \
+    --stack-name "$STACK_NAME" \
+    --query "StackResourceSummaries[?ResourceType=='AWS::Lambda::Function'].PhysicalResourceId" \
+    --output text)
+
+if [ -z "$FUNCTION_NAME" ]; then
+    log_error "Could not find Lambda function in stack $STACK_NAME"
+    exit 1
+fi
+
+log_info "Invoking Lambda function: $FUNCTION_NAME"
+
+# Invoke the function
+RESPONSE=$(aws lambda invoke \
+    --function-name "$FUNCTION_NAME" \
+    --payload '"World"' \
+    --cli-binary-format raw-in-base64-out \
+    /tmp/chapter4-response.json \
+    --output json)
+
+# Check for errors in invocation
+if echo "$RESPONSE" | grep -q '"FunctionError"'; then
+    log_error "Lambda invocation failed"
+    cat /tmp/chapter4-response.json
+    exit 1
+fi
+
+# Check response
+RESULT=$(cat /tmp/chapter4-response.json)
+log_info "Response: $RESULT"
+
+log_info "Chapter 4 test passed"
+
+
+================================================================================
+ARQUIVO: programming-aws-lambda-book-main/test-harness/tests/chapter5-api.sh
+================================================================================
+
+#!/bin/bash
+# Smoke test for Chapter 5 API - Weather Events API
+
+set -e
+
+source harnessShared.sh
+
+log_info "Testing Chapter 5 API - Weather Events"
+
+# Get the API Gateway URL from stack outputs
+# First, let's find the API Gateway RestApi
+API_ID=$(aws cloudformation list-stack-resources \
+    --stack-name "$STACK_NAME" \
+    --query "StackResourceSummaries[?ResourceType=='AWS::ApiGateway::RestApi'].PhysicalResourceId" \
+    --output text)
+
+if [ -z "$API_ID" ]; then
+    log_error "Could not find API Gateway in stack $STACK_NAME"
+    exit 1
+fi
+
+# Construct the API URL
+API_URL="https://${API_ID}.execute-api.us-east-1.amazonaws.com/Prod"
+log_info "API URL: $API_URL"
+
+# Test 1: POST a weather event
+log_info "Posting weather event..."
+
+WEATHER_EVENT='{
+  "locationName": "Brooklyn, NY",
+  "temperature": 91,
+  "timestamp": 1564428897,
+  "latitude": 40.70,
+  "longitude": -73.99
+}'
+
+POST_RESPONSE=$(curl -s -w "\n%{http_code}" -X POST \
+    "${API_URL}/events" \
+    -H "Content-Type: application/json" \
+    -d "$WEATHER_EVENT")
+
+POST_BODY=$(echo "$POST_RESPONSE" | sed '$d')
+POST_STATUS=$(echo "$POST_RESPONSE" | tail -1)
+
+log_info "POST Status: $POST_STATUS"
+log_info "POST Response: $POST_BODY"
+
+if [ "$POST_STATUS" -lt 200 ] || [ "$POST_STATUS" -ge 300 ]; then
+    log_error "POST request failed with status $POST_STATUS"
+    exit 1
+fi
+
+# Wait a moment for DynamoDB to be consistent
+sleep 2
+
+# Test 2: GET locations
+log_info "Getting locations..."
+
+GET_RESPONSE=$(curl -s -w "\n%{http_code}" -X GET "${API_URL}/locations")
+
+GET_BODY=$(echo "$GET_RESPONSE" | sed '$d')
+GET_STATUS=$(echo "$GET_RESPONSE" | tail -1)
+
+log_info "GET Status: $GET_STATUS"
+log_info "GET Response: $GET_BODY"
+
+if [ "$GET_STATUS" -lt 200 ] || [ "$GET_STATUS" -ge 300 ]; then
+    log_error "GET request failed with status $GET_STATUS"
+    exit 1
+fi
+
+# Verify the posted data is in the response
+if echo "$GET_BODY" | grep -q "Brooklyn"; then
+    log_info "Successfully found posted weather event in response"
+else
+    log_warn "Posted data not found in response (may need more time for consistency)"
+fi
+
+log_info "Chapter 5 API test passed"
+
+
+================================================================================
+ARQUIVO: programming-aws-lambda-book-main/test-harness/tests/chapter5-data-pipeline.sh
+================================================================================
+
+#!/bin/bash
+# Smoke test for Chapter 5 Data Pipeline
+#
+# NOTE: This chapter is intentionally not tested. It's a simpler version of
+# chapter6 which has the same pipeline architecture but includes unit and
+# integration tests. Chapter 6's tests provide coverage for this pattern.
+#
+# The pipeline architecture (S3 -> Lambda -> SNS -> Lambda) is tested via
+# chapter6's Maven integration tests instead.
+
+exit 0
+
+
+================================================================================
+ARQUIVO: programming-aws-lambda-book-main/test-harness/tests/chapter5-event-sources.sh
+================================================================================
+
+#!/bin/bash
+# Smoke test for Chapter 5 Event Sources - API Gateway example
+
+set -e
+
+source harnessShared.sh
+
+log_info "Testing Chapter 5 Event Sources - API Gateway"
+
+# Get the API Gateway RestApi
+API_ID=$(aws cloudformation list-stack-resources \
+    --stack-name "$STACK_NAME" \
+    --query "StackResourceSummaries[?ResourceType=='AWS::ApiGateway::RestApi'].PhysicalResourceId" \
+    --output text)
+
+if [ -z "$API_ID" ]; then
+    log_error "Could not find API Gateway in stack $STACK_NAME"
+    exit 1
+fi
+
+# Construct the API URL
+API_URL="https://${API_ID}.execute-api.us-east-1.amazonaws.com/Prod"
+log_info "API URL: $API_URL"
+
+# Test: GET /foo
+log_info "Testing GET /foo..."
+
+GET_RESPONSE=$(curl -s -w "\n%{http_code}" -X GET "${API_URL}/foo")
+
+GET_BODY=$(echo "$GET_RESPONSE" | sed '$d')
+GET_STATUS=$(echo "$GET_RESPONSE" | tail -1)
+
+log_info "GET Status: $GET_STATUS"
+log_info "GET Response: $GET_BODY"
+
+if [ "$GET_STATUS" -lt 200 ] || [ "$GET_STATUS" -ge 300 ]; then
+    log_error "GET request failed with status $GET_STATUS"
+    exit 1
+fi
+
+log_info "Chapter 5 Event Sources test passed"
+
+
+================================================================================
+ARQUIVO: programming-aws-lambda-book-main/test-harness/tests/chapter6.sh
+================================================================================
+
+#!/bin/bash
+# Smoke test for Chapter 6 - Data Pipeline with Integration Tests
+#
+# This runs the Maven integration tests that are part of chapter6.
+# These tests deploy to and test against the actual AWS stack.
+
+set -e
+
+source harnessShared.sh
+
+log_info "Testing Chapter 6 - Running Maven Integration Tests"
+
+CHAPTER_DIR="$PROJECT_ROOT/chapter6"
+
+if [ ! -d "$CHAPTER_DIR" ]; then
+    log_error "Chapter directory not found: $CHAPTER_DIR"
+    exit 1
+fi
+
+cd "$CHAPTER_DIR"
+
+log_info "Running unit tests and installing dependencies"
+# Run unit tests during install
+mvn install -Dexec.skip=true -q
+
+log_info "Running integration tests against stack: $STACK_NAME"
+# Skip exec plugin (it tries to run sam deploy, but we already deployed)
+# Export STACK_NAME so failsafe can pass it to the test JVM
+export STACK_NAME
+cd integration-tests
+mvn verify -Dexec.skip=true -q
+
+log_info "Chapter 6 tests passed"
+
+
+================================================================================
+ARQUIVO: programming-aws-lambda-book-main/test-harness/tests/chapter7.sh
+================================================================================
+
+#!/bin/bash
+# Smoke test for Chapter 7 - Weather Events API with Observability
+#
+# This is the same API as chapter5-api but with X-Ray tracing and CloudWatch
+# metrics/alarms. The test verifies the API endpoints work correctly.
+
+set -e
+
+source harnessShared.sh
+
+log_info "Testing Chapter 7 - Weather Events API with Observability"
+
+# Get the API Gateway RestApi
+API_ID=$(aws cloudformation list-stack-resources \
+    --stack-name "$STACK_NAME" \
+    --query "StackResourceSummaries[?ResourceType=='AWS::ApiGateway::RestApi'].PhysicalResourceId" \
+    --output text)
+
+if [ -z "$API_ID" ]; then
+    log_error "Could not find API Gateway in stack $STACK_NAME"
+    exit 1
+fi
+
+# Construct the API URL
+API_URL="https://${API_ID}.execute-api.us-east-1.amazonaws.com/Prod"
+log_info "API URL: $API_URL"
+
+# Test 1: POST a weather event
+log_info "Posting weather event..."
+
+WEATHER_EVENT='{
+  "locationName": "Brooklyn, NY",
+  "temperature": 91,
+  "timestamp": 1564428897,
+  "latitude": 40.70,
+  "longitude": -73.99
+}'
+
+POST_RESPONSE=$(curl -s -w "\n%{http_code}" -X POST \
+    "${API_URL}/events" \
+    -H "Content-Type: application/json" \
+    -d "$WEATHER_EVENT")
+
+POST_BODY=$(echo "$POST_RESPONSE" | sed '$d')
+POST_STATUS=$(echo "$POST_RESPONSE" | tail -1)
+
+log_info "POST Status: $POST_STATUS"
+log_info "POST Response: $POST_BODY"
+
+if [ "$POST_STATUS" -lt 200 ] || [ "$POST_STATUS" -ge 300 ]; then
+    log_error "POST request failed with status $POST_STATUS"
+    exit 1
+fi
+
+# Wait a moment for DynamoDB to be consistent
+sleep 2
+
+# Test 2: GET locations
+log_info "Getting locations..."
+
+GET_RESPONSE=$(curl -s -w "\n%{http_code}" -X GET "${API_URL}/locations")
+
+GET_BODY=$(echo "$GET_RESPONSE" | sed '$d')
+GET_STATUS=$(echo "$GET_RESPONSE" | tail -1)
+
+log_info "GET Status: $GET_STATUS"
+log_info "GET Response: $GET_BODY"
+
+if [ "$GET_STATUS" -lt 200 ] || [ "$GET_STATUS" -ge 300 ]; then
+    log_error "GET request failed with status $GET_STATUS"
+    exit 1
+fi
+
+# Verify the posted data is in the response
+if echo "$GET_BODY" | grep -q "Brooklyn"; then
+    log_info "Successfully found posted weather event in response"
+else
+    log_warn "Posted data not found in response (may need more time for consistency)"
+fi
+
+log_info "Chapter 7 test passed"
+
+

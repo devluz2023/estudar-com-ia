@@ -1,0 +1,1712 @@
+================================================================================
+ARQUIVO: Chapter03-AWSStorageAndContentDelivery/03-01-Website.yaml
+================================================================================
+
+AWSTemplateFormatVersion: '2010-09-09'
+Parameters:
+  DomainName:
+    Description: Your domain name (example.org)
+    Type: String
+Mappings:
+  RegionMap:
+    us-east-1:
+      S3HostedZoneID: Z3AQBSTGFYJSTF
+      S3AliasTarget: s3-website-us-east-1.amazonaws.com
+    us-east-2:
+      S3HostedZoneID: Z2O1EMRO9K5GLX
+      S3AliasTarget: s3-website.us-east-2.amazonaws.com
+    us-west-1:
+      S3HostedZoneID: Z2F56UZL2M1ACD
+      S3AliasTarget: s3-website-us-west-1.amazonaws.com
+    us-west-2:
+      S3HostedZoneID: Z3BJ6K6RIION7M
+      S3AliasTarget: s3-website-us-west-2.amazonaws.com
+    ca-central-1:
+      S3HostedZoneID: Z1QDHH18159H29 
+      S3AliasTarget: s3-website.ca-central-1.amazonaws.com
+    ap-south-1:
+      S3HostedZoneID: Z11RGJOFQNVJUP
+      S3AliasTarget: s3-website.ap-south-1.amazonaws.com
+    ap-northeast-2:
+      S3HostedZoneID: Z3W03O7B5YMIYP
+      S3AliasTarget: s3-website.ap-northeast-2.amazonaws.com
+    ap-southeast-1:
+      S3HostedZoneID: Z3O0J2DXBE1FTB
+      S3AliasTarget: s3-website-ap-southeast-1.amazonaws.com
+    ap-southeast-2:
+      S3HostedZoneID: Z1WCIGYICN2BYD
+      S3AliasTarget: s3-website-ap-southeast-2.amazonaws.com
+    ap-northeast-1:
+      S3HostedZoneID: Z2M4EHUR26P7ZW
+      S3AliasTarget: s3-website-ap-northeast-1.amazonaws.com
+    eu-central-1:
+      S3HostedZoneID: Z21DNDUVLTQW6Q
+      S3AliasTarget: s3-website.eu-central-1.amazonaws.com
+    eu-west-1:
+      S3HostedZoneID: Z1BKCTXD74EZPE
+      S3AliasTarget: s3-website-eu-west-1.amazonaws.com
+    eu-west-2:
+      S3HostedZoneID: Z3GKZC51ZF0DB4
+      S3AliasTarget: s3-website.eu-west-2.amazonaws.com
+    sa-east-1:
+      S3HostedZoneID: Z31GFT0UA1I2HV
+      S3AliasTarget: s3-website-sa-east-1.amazonaws.com
+Resources:
+  DNSHostedZone: 
+    Type: "AWS::Route53::HostedZone"
+    Properties:
+      Name:
+        Ref: DomainName
+  DNSRecords:
+    Type: AWS::Route53::RecordSetGroup
+    Properties:
+      HostedZoneId:
+        Ref: DNSHostedZone
+      RecordSets:
+      - Name:
+          Ref: DomainName
+        Type: A
+        AliasTarget:
+          HostedZoneId:
+            Fn::FindInMap: [ RegionMap, Ref: "AWS::Region", S3HostedZoneID ]
+          DNSName:
+            Fn::FindInMap: [ RegionMap, Ref: "AWS::Region", S3AliasTarget ]
+      - Name:
+          Fn::Join: [ ., [ www, Ref: DomainName ] ]
+        Type: CNAME
+        TTL: 300
+        ResourceRecords:
+          - Fn::GetAtt: WWWBucket.DomainName
+  ApexBucket:
+    Type: AWS::S3::Bucket
+    Properties:
+      BucketName:
+        Ref: DomainName
+      AccessControl: PublicRead
+      WebsiteConfiguration:
+        IndexDocument: index.html
+        ErrorDocument: error.html
+  WWWBucket:
+    Type: AWS::S3::Bucket
+    Properties:
+      BucketName:
+        Fn::Join: [ ., [ www, Ref: DomainName ] ]
+      AccessControl: BucketOwnerFullControl
+      WebsiteConfiguration:
+        RedirectAllRequestsTo:
+          HostName:
+            Ref: ApexBucket
+Outputs:
+  URL:
+    Value:
+      Fn::GetAtt: ApexBucket.WebsiteURL
+    Description: URL for S3 hosted static website
+
+================================================================================
+ARQUIVO: Chapter03-AWSStorageAndContentDelivery/03-02-Caching.yml
+================================================================================
+
+AWSTemplateFormatVersion: '2010-09-09'
+Parameters:
+  OriginDomainName:
+    Description: The hostname of your origin (i.e. www.example.org.s3-website-ap-southeast-2.amazonaws.com)
+    Type: String
+  Aliases:
+    Description: Comma delimited list of aliases (i.e. example.org,www.example.org)
+    Type: CommaDelimitedList
+Resources:
+  DistributionALogBucket:
+    Type: AWS::S3::Bucket
+  DistributionA:
+    Type: AWS::CloudFront::Distribution
+    Properties:
+      DistributionConfig:
+        Origins:
+        - DomainName:
+            Ref: OriginDomainName
+          Id: OriginA
+          CustomOriginConfig:
+            OriginProtocolPolicy: http-only
+        Enabled: true
+        Logging:
+          IncludeCookies: false
+          Bucket:
+            Fn::GetAtt: DistributionALogBucket.DomainName
+          Prefix: cf-distribution-a
+        Aliases:
+          Ref: Aliases
+        DefaultCacheBehavior:
+          TargetOriginId: OriginA
+          ForwardedValues:
+            QueryString: false
+          ViewerProtocolPolicy: allow-all
+        PriceClass: PriceClass_100
+Outputs:
+  DistributionDomainName:
+    Description: The domain name of the CloudFront Distribution
+    Value:
+      Fn::GetAtt: DistributionA.DomainName
+  LogBucket:
+    Description: Bucket where CloudFront logs will be stored
+    Value:
+      Ref: DistributionALogBucket
+
+================================================================================
+ARQUIVO: Chapter03-AWSStorageAndContentDelivery/03-03-NetworkStorage.yml
+================================================================================
+
+AWSTemplateFormatVersion: "2010-09-09"
+
+Description: Create an EFS file system and endpoints.
+
+Parameters:
+  VpcId:
+    Description: VPC ID that contains the subnets that will access the file system
+    Type: AWS::EC2::VPC::Id
+
+  SubnetIds:
+    Description: Subnet IDs allowed to access the EFS file system
+    Type: List<AWS::EC2::Subnet::Id>
+
+  # NOTE: The following parameters are only needed for the client instance.
+  MountPoint:
+    Description: The path on disk to mount the EFS file system
+    Type: String
+    Default: /mnt/efs
+
+  KeyName:
+    Description: The SSH key pair allowed to connect to the client instance
+    Type: AWS::EC2::KeyPair::KeyName
+
+Resources:
+  FileSystem:
+    Type: AWS::EFS::FileSystem
+    Properties:
+      FileSystemTags:
+        - Key: Name
+          Value:
+            Fn::Sub: "${AWS::StackName} EFS File System"
+      PerformanceMode: generalPurpose # Cannot be changed after creation
+
+  MountTargetA:
+    Type: AWS::EFS::MountTarget
+    Properties:
+      FileSystemId:
+        Ref: FileSystem
+      SecurityGroups: # Max 5
+        - Fn::GetAtt: MountTargetSecurityGroup.GroupId
+      SubnetId:
+        Fn::Select: [ 0, Ref: SubnetIds  ]
+
+  MountTargetB:
+    Type: AWS::EFS::MountTarget
+    Properties:
+      FileSystemId:
+        Ref: FileSystem
+      SecurityGroups:
+        - Fn::GetAtt: MountTargetSecurityGroup.GroupId
+      SubnetId:
+        Fn::Select: [ 1, Ref: SubnetIds  ]
+
+  # NOTE: If you are deploying in a region with more than two AZs, you
+  # would add additional mount points for additional various subnets here.
+
+  MountTargetSecurityGroup:
+    Type: AWS::EC2::SecurityGroup
+    Properties:
+      GroupDescription: EFS endpoint security group
+      Tags:
+        - Key: Name
+          Value: MountTargetSecurityGroup
+      VpcId:
+        Ref: VpcId
+
+  MountTargetAccessSecurityGroup:
+    Type: AWS::EC2::SecurityGroup
+    Properties:
+      GroupDescription: EFS endpoint access security group
+      Tags:
+        - Key: Name
+          Value: MountTargetAccessSecurityGroup
+      VpcId:
+        Ref: VpcId
+
+  MountTargetIngress:
+    Type: AWS::EC2::SecurityGroupIngress
+    Properties:
+      FromPort: 2049
+      GroupId:
+        Fn::GetAtt: MountTargetSecurityGroup.GroupId
+      IpProtocol: tcp
+      SourceSecurityGroupId:
+        Fn::GetAtt: MountTargetAccessSecurityGroup.GroupId
+      ToPort: 2049
+
+  MountTargetEgress:
+    Type: AWS::EC2::SecurityGroupEgress
+    Properties:
+      DestinationSecurityGroupId:
+        Fn::GetAtt: MountTargetAccessSecurityGroup.GroupId
+      FromPort: 2049
+      GroupId:
+        Fn::GetAtt: MountTargetSecurityGroup.GroupId
+      IpProtocol: tcp
+      ToPort: 2049
+
+  MountTargetAccessEgress:
+    Type: AWS::EC2::SecurityGroupEgress
+    Properties:
+      DestinationSecurityGroupId:
+        Fn::GetAtt: MountTargetSecurityGroup.GroupId
+      FromPort: 2049
+      GroupId:
+        Fn::GetAtt: MountTargetAccessSecurityGroup.GroupId
+      IpProtocol: tcp
+      ToPort: 2049
+
+  MountTargetAccessIngress:
+    Type: AWS::EC2::SecurityGroupIngress
+    Properties:
+      FromPort: 22
+      GroupId:
+        Fn::GetAtt: MountTargetAccessSecurityGroup.GroupId
+      IpProtocol: tcp
+      CidrIp: 0.0.0.0/0
+      ToPort: 22
+
+  # NOTE: The following resources are only for confirming your EFS setup.
+  # If you just want a working EFS template, remove these resources.
+  LaunchConfiguration:
+    Type: AWS::AutoScaling::LaunchConfiguration
+    DependsOn: FileSystem
+    Properties:
+      ImageId: ami-1e299d7e # TODO: Map AMI IDs accross all regions
+      SecurityGroups:
+        - Ref: MountTargetAccessSecurityGroup
+      InstanceType: t2.micro
+      KeyName:
+        Ref: KeyName
+      UserData:
+        Fn::Base64:
+          Fn::Sub: |
+            #!/bin/bash -xe
+            mkdir -p ${MountPoint}
+            echo 'Waiting for mount target DNS to propagate'
+            sleep 90
+            echo '${FileSystem}.efs.${AWS::Region}.amazonaws.com:/ ${MountPoint} nfs4 nfsvers=4.1,rsize=1048576,wsize=1048576,hard,timeo=600,retrans=2 0 0' >> /etc/fstab
+            mount -a
+            chown ec2-user: ${MountPoint}
+  AutoScalingGroup:
+    Type: AWS::AutoScaling::AutoScalingGroup
+    DependsOn: MountTargetA # Ensure created after mount target(s).
+    Properties:
+      MinSize: 2
+      MaxSize: 2
+      LaunchConfigurationName:
+        Ref: LaunchConfiguration
+      Tags:
+        - Key: Name
+          Value:
+            Fn::Sub: "${AWS::StackName} EFS Client"
+          PropagateAtLaunch: true
+      VPCZoneIdentifier:
+        Ref: SubnetIds
+
+Outputs:
+  FileSystemId:
+    Description: The EFS FileSystem ID
+    Value:
+      Ref: FileSystem
+  MountTargetAccessSecurityGroupId:
+    Description: The Security Group ID allowed to access the mount targets
+    Value:
+      Ref: MountTargetAccessSecurityGroup
+
+================================================================================
+ARQUIVO: Chapter03-AWSStorageAndContentDelivery/03-04-Glacier.yml
+================================================================================
+
+Resources:
+  MyCloudFormationBucket:
+    Type: AWS::S3::Bucket
+    Properties:
+      LifecycleConfiguration:
+      Rules:
+        - Id: GlacierRule
+          Prefix: glacier
+          Status: Enabled
+          Transitions:
+            - TransitionInDays: '90'
+              StorageClass: Glacier
+      Tags:
+        -
+          Key: "COST_CENTER"
+          Value: "Accounting"
+        -
+          Key: "PROJECT_ID"
+          Value: "FY2019"
+Outputs:
+  BucketName:
+    Value: !Ref MyCloudFormationBucket
+    Description: The bucket name
+
+================================================================================
+ARQUIVO: Chapter04-AWSCompute/04-01-AutoScaling.yml
+================================================================================
+
+AWSTemplateFormatVersion: "2010-09-09"
+Description: Create an Auto Scaling Group
+Parameters:
+  SubnetIds:
+    Description: Subnet IDs where instances can be launched
+    Type: List<AWS::EC2::Subnet::Id>
+  AmiId: 
+    Description: The application server's AMI ID 
+    Type: AWS::EC2::Image::Id 
+    Default: ami-9be6f38c # AWS Linux in us-east-1 
+  InstanceType: 
+    Description: The type of instance to launch 
+    Type: String 
+    Default: t2.micro
+  MinSize: 
+    Description: Minimum number of instances in the group 
+    Type: Number 
+    Default: 1
+  MaxSize: 
+    Description: Maximum number of instances in the group 
+    Type: Number 
+    Default: 4 
+  ThresholdCPUHigh: 
+    Description: Launch new instances when CPU utilization 
+      is over this threshold 
+    Type: Number 
+    Default: 60 
+  ThresholdCPULow: 
+    Description: Remove instances when CPU utilization
+      is under this threshold 
+    Type: Number 
+    Default: 40 
+  ThresholdMinutes: 
+    Description: Launch new instances when over the CPU 
+      threshold for this many minutes 
+    Type: Number 
+    Default: 5
+Resources: 
+  AutoScalingGroup: 
+    Type: AWS::AutoScaling::AutoScalingGroup 
+    Properties: 
+      MinSize: !Ref MinSize 
+      MaxSize: !Ref MaxSize 
+      LaunchConfigurationName: !Ref LaunchConfiguration 
+      Tags: 
+        - Key: Name 
+          Value: !Sub "${AWS::StackName} server" 
+          PropagateAtLaunch: true 
+      VPCZoneIdentifier: !Ref SubnetIds
+  LaunchConfiguration: 
+    Type: AWS::AutoScaling::LaunchConfiguration 
+    Properties: 
+      ImageId: !Ref AmiId 
+      InstanceType: !Ref InstanceType 
+      UserData: 
+        Fn::Base64: !Sub | 
+          #!/bin/bash -xe 
+          # This will be run on startup, launch your application here
+  ScaleUpPolicy: 
+    Type: AWS::AutoScaling::ScalingPolicy 
+    Properties: 
+      AdjustmentType: ChangeInCapacity 
+      AutoScalingGroupName: !Ref AutoScalingGroup 
+      Cooldown: 60 
+      ScalingAdjustment: 1 
+  ScaleDownPolicy: 
+    Type: AWS::AutoScaling::ScalingPolicy 
+    Properties: 
+      AdjustmentType: ChangeInCapacity 
+      AutoScalingGroupName: !Ref AutoScalingGroup 
+      Cooldown: 60 
+      ScalingAdjustment: -1
+  CPUHighAlarm: 
+    Type: AWS::CloudWatch::Alarm 
+    Properties: 
+      ActionsEnabled: true 
+      AlarmActions: 
+        - !Ref ScaleUpPolicy 
+      AlarmDescription: Scale up on CPU load 
+      ComparisonOperator: GreaterThanThreshold 
+      Dimensions: 
+        - Name: AutoScalingGroupName 
+          Value: !Ref AutoScalingGroup 
+      EvaluationPeriods: !Ref ThresholdMinutes 
+      MetricName: CPUUtilization 
+      Namespace: AWS/EC2 
+      Period: 60 
+      Statistic: Average 
+      Threshold: !Ref ThresholdCPUHigh
+  CPULowAlarm: 
+    Type: AWS::CloudWatch::Alarm 
+    Properties: 
+      ActionsEnabled: true 
+      AlarmActions: 
+        - !Ref ScaleDownPolicy 
+      AlarmDescription: Scale down on CPU load 
+      ComparisonOperator: LessThanThreshold 
+      Dimensions: 
+        - Name: AutoScalingGroupName 
+          Value: !Ref AutoScalingGroup 
+      EvaluationPeriods: !Ref ThresholdMinutes 
+      MetricName: CPUUtilization 
+      Namespace: AWS/EC2 
+      Period: 60 
+      Statistic: Average 
+      Threshold: !Ref ThresholdCPULow
+
+================================================================================
+ARQUIVO: Chapter04-AWSCompute/04-02-SecurityGroups.yml
+================================================================================
+
+AWSTemplateFormatVersion: '2010-09-09' 
+  Parameters: 
+    AmiId: 
+      Type: AWS::EC2::AMI::Id 
+      Description: AMI ID to launch instances from 
+    VPCID: 
+      Type: AWS::EC2::VPC::Id 
+      Description: VPC where load balancer and instance will launch 
+    SubnetIDs: 
+      Type: List<AWS::EC2::Subnet::Id> 
+      Description: Subnets (pick at least 2)
+Resources:
+  ExampleELBSecurityGroup: 
+    Type: AWS::EC2::SecurityGroup 
+    Properties: 
+      GroupDescription: Security Group for example ELB 
+      SecurityGroupIngress: 
+        - IpProtocol: tcp 
+          CidrIp: 0.0.0.0/0 
+          FromPort: 80 
+          ToPort: 80
+  ExampleEC2InstanceSecurityGroup: 
+    Type: AWS::EC2::SecurityGroup 
+    Properties: 
+      GroupDescription: Security Group for example Instance 
+      SecurityGroupIngress: 
+        - IpProtocol: tcp 
+          SourceSecurityGroupName: 
+            Ref: ExampleELBSecurityGroup 
+          FromPort: 80 
+          ToPort: 80
+
+  ExampleLoadBalancer: 
+    Type: AWS::ElasticLoadBalancingV2::LoadBalancer 
+    Properties: 
+      Subnets:  
+        - Fn::Select: [ 0, Ref: SubnetIDs ] 
+        - Fn::Select: [ 1, Ref: SubnetIDs ] 
+      SecurityGroups: 
+        - Fn::GetAtt: ExampleELBSecurityGroup.GroupId 
+  ExampleListener: 
+    Type: AWS::ElasticLoadBalancingV2::Listener 
+    Properties: 
+      LoadBalancerArn: 
+        Ref: ExampleLoadBalancer 
+      DefaultActions: 
+        - Type: forward 
+          TargetGroupArn: 
+            Ref: ExampleTargetGroup 
+      Port: 80 
+      Protocol: HTTP 
+
+  ExampleTargetGroup: 
+    Type: AWS::ElasticLoadBalancingV2::TargetGroup 
+    Properties:  
+      Port: 80 
+      Protocol: HTTP 
+      VpcId: 
+          Ref: VPCID 
+      Targets: 
+        - Id: 
+            Ref: ExampleEC2Instance
+
+  ExampleEC2Instance: 
+    Type: AWS::EC2::Instance 
+    Properties: 
+      InstanceType: t2.nano 
+      UserData: 
+        Fn::Base64: 
+          Fn::Sub: | 
+            #!/bin/bash -ex 
+            yum install -y nginx 
+            service nginx start 
+            exit 0 
+    ImageId: 
+      Ref: AmiId 
+    SecurityGroupIds: 
+      - Fn::GetAtt: ExampleEC2InstanceSecurityGroup.GroupId 
+    SubnetId:  
+      Fn::Select: [ 0, Ref: SubnetIDs ]
+
+  Outputs: 
+    ExampleEC2InstanceHostname: 
+      Value: 
+        Fn::GetAtt: [ ExampleEC2Instance, PublicDnsName ] 
+    ExampleELBURL: 
+      Value: 
+        Fn::Join: 
+          - '' 
+          - [ 'http://', { 'Fn::GetAtt': [ ExampleLoadBalancer, DNSName ] }, '/' ]
+
+================================================================================
+ARQUIVO: Chapter05-MonitoringTheInfrastructure/05-01-CloudTrail.yml
+================================================================================
+
+Resources:
+  ExampleTrailBucket: 
+    Type: AWS::S3::Bucket
+  ExampleBucketPolicy:
+    Type: AWS::S3::BucketPolicy
+    Properties:
+      Bucket: !Ref ExampleTrailBucket
+      PolicyDocument:
+        Statement:
+          - Sid: AWSCloudTrailAclCheck20150319
+            Effect: Allow
+            Principal:
+              Service: cloudtrail.amazonaws.com
+            Action: s3:GetBucketAcl
+            Resource: !Join
+              - ""
+              -
+                - "arn:aws:s3:::"
+                - !Ref ExampleTrailBucket
+          - Sid: AWSCloudTrailWrite20150319
+            Effect: Allow
+            Principal:
+              Service: cloudtrail.amazonaws.com
+            Action: s3:PutObject
+            Resource: !Join
+              - ""
+              -
+                - "arn:aws:s3:::"
+                - !Ref ExampleTrailBucket
+                - "/AWSLogs/"
+                - !Ref AWS::AccountId
+                - "/*"
+            Condition:
+              StringEquals:
+                s3:x-amz-acl: bucket-owner-full-control
+  ExampleTrail:
+    Type: AWS::CloudTrail::Trail
+    Properties:
+      EnableLogFileValidation: true
+      IncludeGlobalServiceEvents: true
+      IsLogging: true
+      IsMultiRegionTrail: true
+      S3BucketName: !Ref ExampleTrailBucket
+    DependsOn:
+      - ExampleTrailBucket
+      - ExampleBucketPolicy
+Outputs:
+   ExampleBucketName:
+     Value: !Ref ExampleTrailBucket
+     Description: Bucket where CloudTrail logs will be stored
+
+
+================================================================================
+ARQUIVO: Chapter05-MonitoringTheInfrastructure/05-02-NetworkLogging.yaml
+================================================================================
+
+AWSTemplateFormatVersion: "2010-09-09" 
+Description: Flow logs for networking resources
+Parameters: 
+  VpcId: 
+    Type: String 
+    Description: The VPC to create flow logs for
+Resources: 
+  LogGroup: 
+    Type: AWS::Logs::LogGroup 
+    DeletionPolicy: Delete 
+    Properties: 
+      LogGroupName: LogGroup
+  IamRole: 
+    Type: AWS::IAM::Role 
+    Properties: 
+      AssumeRolePolicyDocument: 
+        Version: "2012-10-17" 
+        Statement: 
+          - 
+            Effect: Allow 
+            Principal: 
+              Service: vpc-flow-logs.amazonaws.com 
+            Action: sts:AssumeRole 
+      Policies: 
+        - 
+          PolicyName: CloudWatchLogsAccess 
+          PolicyDocument: 
+            Version: "2012-10-17" 
+            Statement: 
+              - 
+                Action: 
+                  - logs:CreateLogGroup 
+                  - logs:CreateLogStream 
+                  - logs:PutLogEvents 
+                  - logs:DescribeLogGroups 
+                  - logs:DescribeLogStreams 
+                Effect: Allow 
+                Resource: "*"
+  FlowLog: 
+    Type: AWS::EC2::FlowLog 
+    DependsOn: LogGroup 
+    Properties: 
+      DeliverLogsPermissionArn: !GetAtt IamRole.Arn 
+      LogGroupName: LogGroup 
+      ResourceId: !Ref VpcId 
+      ResourceType: VPC 
+      TrafficType: ALL
+
+================================================================================
+ARQUIVO: Chapter06-ManagingAWSDatabases/06-01-RDS.yaml
+================================================================================
+
+Parameters:
+  VPCId: 
+    Type: AWS::EC2::VPC::Id 
+    Description: VPC where DB will launch 
+  SubnetIds: 
+    Type: List<AWS::EC2::Subnet::Id> 
+    Description: Subnets where the DB will launch (pick at least 2) 
+  SecurityGroupAllowCidr: 
+    Type: String 
+    Description: Allow this CIDR block to access the DB 
+    Default: "172.30.0.0/16"
+  DBUsername: 
+    Type: String 
+    Description: Username to access the database 
+    MinLength: 1 
+    AllowedPattern: "[a-zA-Z][a-zA-Z0-9]*" 
+    ConstraintDescription: must start with a letter, must
+      be alphanumeric 
+  DBPassword: 
+    Type: String 
+    Description: Password to access the database 
+    MinLength: 1 
+    AllowedPattern: "[a-zA-Z0-9]*" 
+    NoEcho: true 
+    ConstraintDescription: must be alphanumeric
+  DBInstanceClass: 
+    Type: String 
+    Description: The instance type to use for this database 
+    Default: db.t2.micro 
+  DBStorageAmount: 
+    Type: Number 
+    Description: Amount of storage to allocate (in GB) 
+    Default: 10 
+  DBStorageType: 
+    Type: String 
+    Description: Type of storage volume to use
+      (standard [magnetic] or gp2) 
+    Default: standard 
+    AllowedValues: 
+      - standard 
+      - gp2
+  DBEngineVersion: 
+    Type: String 
+    Description: DB engine version 
+    Default: "5.7.11" 
+  DBPort: 
+    Type: Number 
+    Description: Port number to allocate 
+    Default: 3306 
+    MinValue: 1150 
+    MaxValue: 65535
+  DBMultiAZ: 
+    Type: String 
+    Description: Should this DB be deployed in Multi-AZ configuration? 
+    Default: true 
+    AllowedValues: 
+      - true 
+      - false 
+  DBBackupRetentionPeriod: 
+    Type: Number 
+    Description: How many days to keep backups (0 disables backups) 
+    Default: 1 
+    MinValue: 0 
+    MaxValue: 35
+Resources:
+  ExampleDBSecurityGroup: 
+    Type: AWS::EC2::SecurityGroup 
+    Properties: 
+      GroupDescription: Example security group for inbound access to DB 
+      SecurityGroupIngress: 
+        - IpProtocol: tcp 
+          CidrIp: !Ref SecurityGroupAllowCidr 
+          FromPort: !Ref DBPort 
+          ToPort: !Ref DBPort 
+      VpcId: !Ref VPCId
+  ExampleDBSubnetGroup: 
+    Type: AWS::RDS::DBSubnetGroup 
+    Properties: 
+      DBSubnetGroupDescription: Example subnet group for example DB 
+      SubnetIds: 
+        - Fn::Select: [ 0, Ref: SubnetIds ] 
+        - Fn::Select: [ 1, Ref: SubnetIds ]
+  ExampleDBInstance: 
+    Type: AWS::RDS::DBInstance 
+    Properties: 
+      AllocatedStorage: !Ref DBStorageAmount 
+      BackupRetentionPeriod: !Ref DBBackupRetentionPeriod 
+      DBInstanceClass: !Ref DBInstanceClass 
+      DBSubnetGroupName: !Ref ExampleDBSubnetGroup 
+      Engine: mysql 
+      EngineVersion: !Ref DBEngineVersion 
+      MasterUsername: !Ref DBUsername 
+      MasterUserPassword: !Ref DBPassword 
+      MultiAZ: !Ref DBMultiAZ 
+      StorageType: !Ref DBStorageType 
+      VPCSecurityGroups: 
+        - !GetAtt ExampleDBSecurityGroup.GroupId
+Outputs: 
+  ExampleDbHostname: 
+    Value: !GetAtt ExampleDBInstance.Endpoint.Address
+
+================================================================================
+ARQUIVO: Chapter07-AWSNetworkingEssentials/07-01-VPC.yaml
+================================================================================
+
+Parameters:
+  AvailabilityZone1: 
+    Description: Availability zone 1 name (e.g. us-east-1a) 
+    Type: AWS::EC2::AvailabilityZone::Name 
+  AvailabilityZone2: 
+    Description: Availability zone 2 name (e.g. us-east-1b) 
+    Type: AWS::EC2::AvailabilityZone::Name
+
+  VPCCIDR: 
+    Description: CIDR block for VPC 
+    Type: String 
+    Default: "172.31.0.0/21" # 2048 IP addresses 
+  PublicSubnetACIDR: 
+    Description: CIDR block for public subnet A 
+    Type: String 
+    Default: "172.31.0.0/23" # 512 IP address 
+  PublicSubnetBCIDR: 
+    Description: CIDR block for public subnet B 
+    Type: String 
+    Default: "172.31.2.0/23" # 512 IP address 
+  PrivateSubnetACIDR: 
+    Description: CIDR block for private subnet A 
+    Type: String 
+    Default: "172.31.4.0/23" # 512 IP address 
+  PrivateSubnetBCIDR: 
+    Description: CIDR block for private subnet B 
+    Type: String 
+    Default: "172.31.6.0/23" # 512 IP address
+
+Resources: 
+  # VPC & subnets 
+  ExampleVPC: 
+    Type: AWS::EC2::VPC 
+    Properties: 
+      CidrBlock: !Ref VPCCIDR 
+      EnableDnsSupport: true 
+      EnableDnsHostnames: true 
+      Tags: 
+        - { Key: Name, Value: Example VPC } 
+  PublicSubnetA: 
+    Type: AWS::EC2::Subnet 
+    Properties: 
+      AvailabilityZone: !Ref AvailabilityZone1 
+      CidrBlock: !Ref PublicSubnetACIDR 
+      MapPublicIpOnLaunch: true 
+      VpcId: !Ref ExampleVPC 
+      Tags: 
+        - { Key: Name, Value: Public Subnet A } 
+  PublicSubnetB: 
+    Type: AWS::EC2::Subnet 
+    Properties: 
+      AvailabilityZone: !Ref AvailabilityZone2 
+      CidrBlock: !Ref PublicSubnetBCIDR 
+      MapPublicIpOnLaunch: true 
+      VpcId: !Ref ExampleVPC 
+      Tags: 
+        - { Key: Name, Value: Public Subnet B } 
+  PrivateSubnetA: 
+    Type: AWS::EC2::Subnet 
+    Properties: 
+      AvailabilityZone: !Ref AvailabilityZone1 
+      CidrBlock: !Ref PrivateSubnetACIDR 
+      VpcId: !Ref ExampleVPC 
+      Tags: 
+        - { Key: Name, Value: Private Subnet A } 
+  PrivateSubnetB: 
+    Type: AWS::EC2::Subnet 
+    Properties: 
+      AvailabilityZone: !Ref AvailabilityZone2 
+      CidrBlock: !Ref PrivateSubnetBCIDR 
+      VpcId: !Ref ExampleVPC 
+      Tags: 
+        - { Key: Name, Value: Private Subnet B }
+
+  # Internet Gateway 
+  ExampleIGW: 
+    Type: AWS::EC2::InternetGateway 
+  IGWAttachment: 
+    Type: AWS::EC2::VPCGatewayAttachment 
+    DependsOn: ExampleIGW 
+    Properties: 
+      VpcId: !Ref ExampleVPC 
+      InternetGatewayId: !Ref ExampleIGW
+
+  # Public Route Table 
+  # Add a route for Internet bound traffic pointing to our IGW 
+  # A route for VPC bound traffic will automatically be added 
+  PublicRouteTable: 
+    Type: AWS::EC2::RouteTable 
+    Properties: 
+      VpcId: !Ref ExampleVPC 
+      Tags: 
+          - { Key: Name, Value: Public Route Table } 
+  PublicInternetRoute: 
+    Type: AWS::EC2::Route 
+    DependsOn: IGWAttachment 
+    Properties: 
+      RouteTableId: !Ref PublicRouteTable 
+      GatewayId: !Ref ExampleIGW 
+      DestinationCidrBlock: "0.0.0.0/0" 
+  RouteAssociationPublicA: 
+    Type: AWS::EC2::SubnetRouteTableAssociation 
+    Properties: 
+      RouteTableId: !Ref PublicRouteTable 
+      SubnetId: !Ref PublicSubnetA 
+  RouteAssociationPublicB: 
+    Type: AWS::EC2::SubnetRouteTableAssociation 
+    Properties: 
+      RouteTableId: !Ref PublicRouteTable 
+      SubnetId: !Ref PublicSubnetB
+
+  # Private Route Table 
+  # We don't add any entries to this route table because there is no NAT gateway 
+  # However a route for VPC bound traffic will automatically be added 
+  PrivateRouteTable: 
+    Type: AWS::EC2::RouteTable 
+    Properties: 
+      VpcId: !Ref ExampleVPC 
+      Tags: 
+          - { Key: Name, Value: Private Route Table } 
+  PrivateSubnetAssociationA: 
+    Type: AWS::EC2::SubnetRouteTableAssociation 
+    Properties: 
+      RouteTableId: !Ref PrivateRouteTable 
+      SubnetId: !Ref PrivateSubnetA 
+  PrivateSubnetAssociationB: 
+    Type: AWS::EC2::SubnetRouteTableAssociation 
+    Properties: 
+      RouteTableId: !Ref PrivateRouteTable 
+      SubnetId: !Ref PrivateSubnetB
+
+# Public NACL 
+  PublicNACL: 
+    Type: AWS::EC2::NetworkAcl 
+    Properties: 
+      VpcId: !Ref ExampleVPC 
+      Tags: 
+          - { Key: Name, Value: Example Public NACL } 
+  # Allow outbound to everywhere 
+  NACLRulePublicEgressAllowAll: 
+    Type: AWS::EC2::NetworkAclEntry 
+    Properties: 
+      CidrBlock: "0.0.0.0/0" 
+      Egress: true 
+      Protocol: 6 
+      PortRange: { From: 1, To: 65535 } 
+      RuleAction: allow 
+      RuleNumber: 100 
+      NetworkAclId: !Ref PublicNACL 
+  # Allow outbound to VPC on all protocols 
+  NACLRulePublicEgressAllowAllToVPC: 
+    Type: AWS::EC2::NetworkAclEntry 
+    Properties: 
+      CidrBlock: !Ref VPCCIDR 
+      Egress: true 
+      Protocol: -1 
+      RuleAction: allow 
+      RuleNumber: 200 
+      NetworkAclId: !Ref PublicNACL 
+  # Allow inbound from everywhere to ephemeral ports(above 1024) 
+  NACLRulePublicIngressAllowEphemeral: 
+    Type: AWS::EC2::NetworkAclEntry 
+    Properties: 
+      CidrBlock: "0.0.0.0/0" 
+      Protocol: 6 
+      PortRange: { From: 1024, To: 65535 } 
+      RuleAction: allow 
+      RuleNumber: 100 
+      NetworkAclId: !Ref PublicNACL 
+  # Allow inbound from everywhere on port 22 for SSH 
+  NACLRulePublicIngressAllowSSH: 
+    Type: AWS::EC2::NetworkAclEntry 
+    Properties: 
+      CidrBlock: "0.0.0.0/0" 
+      Protocol: 6 
+      PortRange: { From: 22, To: 22 } 
+      RuleAction: allow 
+      RuleNumber: 200 
+      NetworkAclId: !Ref PublicNACL 
+  # Allow inbound from everywhere on port 443 for HTTPS 
+  NACLRulePublicIngressAllowHTTPS: 
+    Type: AWS::EC2::NetworkAclEntry 
+    Properties: 
+      CidrBlock: "0.0.0.0/0" 
+      Protocol: 6 
+      PortRange: { From: 443, To: 443 } 
+      RuleAction: allow 
+      RuleNumber: 300 
+      NetworkAclId: !Ref PublicNACL 
+  # Allow inbound from everywhere on port 80 for HTTP 
+  NACLRulePublicIngressAllowHTTP: 
+    Type: AWS::EC2::NetworkAclEntry 
+    Properties: 
+      CidrBlock: "0.0.0.0/0" 
+      Protocol: 6 
+      PortRange: { From: 80, To: 80 } 
+      RuleAction: allow 
+      RuleNumber: 400 
+      NetworkAclId: !Ref PublicNACL 
+  # Allow inbound from VPC on all protocols 
+  NACLRulePublicIngressAllowFromVPC: 
+    Type: AWS::EC2::NetworkAclEntry 
+    Properties: 
+      CidrBlock: !Ref VPCCIDR 
+      Protocol: -1 
+      RuleAction: allow 
+      RuleNumber: 500 
+      NetworkAclId: !Ref PublicNACL 
+  NACLAssociationPublicSubnetA: 
+    Type: AWS::EC2::SubnetNetworkAclAssociation 
+    Properties: 
+      NetworkAclId: !Ref PublicNACL 
+      SubnetId: !Ref PublicSubnetA 
+  NACLAssociationPublicSubnetB: 
+    Type: AWS::EC2::SubnetNetworkAclAssociation 
+    Properties: 
+      NetworkAclId: !Ref PublicNACL 
+      SubnetId: !Ref PublicSubnetB
+
+# Private NACL 
+  PrivateNACL: 
+    Type: AWS::EC2::NetworkAcl 
+    Properties: 
+      VpcId: !Ref ExampleVPC 
+      Tags: 
+          - { Key: Name, Value: Example Private NACL } 
+  # Allow all protocols from VPC range 
+  NACLRulePrivateIngressAllowVPC: 
+    Type: AWS::EC2::NetworkAclEntry 
+    Properties: 
+      CidrBlock: !Ref VPCCIDR 
+      Protocol: -1 
+      RuleAction: allow 
+      RuleNumber: 100 
+      NetworkAclId: !Ref PrivateNACL 
+  # Allow TCP responses from everywhere 
+  NACLRulePrivateIngressAllowEphemeral: 
+    Type: AWS::EC2::NetworkAclEntry 
+    Properties: 
+      CidrBlock: "0.0.0.0/0" 
+      Protocol: 6 
+      PortRange: { From: 1024, To: 65535 } 
+      RuleAction: allow 
+      RuleNumber: 200 
+      NetworkAclId: !Ref PrivateNACL 
+  # Allow outbound traffic to everywhere, all protocols 
+  NACLRulePrivateEgressAllowVPC: 
+    Type: AWS::EC2::NetworkAclEntry 
+    Properties: 
+      CidrBlock: "0.0.0.0/0" 
+      Egress: true 
+      Protocol: -1 
+      RuleAction: allow 
+      RuleNumber: 100 
+      NetworkAclId: !Ref PrivateNACL 
+  NACLAssociationPrivateSubnetA: 
+    Type: AWS::EC2::SubnetNetworkAclAssociation 
+    Properties: 
+      NetworkAclId: !Ref PrivateNACL 
+      SubnetId: !Ref PrivateSubnetA 
+  NACLAssociationPrivateSubnetB: 
+    Type: AWS::EC2::SubnetNetworkAclAssociation 
+    Properties: 
+      NetworkAclId: !Ref PrivateNACL 
+      SubnetId: !Ref PrivateSubnetB
+
+Outputs: 
+  ExampleVPC: 
+    Value: !Ref ExampleVPC 
+  PublicSubnetA: 
+    Value: !Ref PublicSubnetA 
+  PublicSubnetB: 
+    Value: !Ref PublicSubnetB 
+  PrivateRouteTable: 
+    Value: !Ref PrivateRouteTable 
+  PublicRouteTable: 
+    Value: !Ref PublicRouteTable 
+  PrivateSubnetA: 
+    Value: !Ref PrivateSubnetA 
+  PrivateSubnetB: 
+    Value: !Ref PrivateSubnetB    
+
+
+================================================================================
+ARQUIVO: Chapter07-AWSNetworkingEssentials/07-02-NATGateway.yaml
+================================================================================
+
+AWSTemplateFormatVersion: "2010-09-09" 
+Description: Create NAT Gateway and associated route.
+Parameters: 
+  PublicSubnetId: 
+    Description: Public Subnet ID to add the NAT Gateway to 
+    Type: AWS::EC2::Subnet::Id 
+  RouteTableId: 
+    Description: The private subnet route table to add the NAT Gateway route to 
+    Type: String
+Resources: 
+  EIP: 
+    Type: AWS::EC2::EIP 
+    Properties: 
+      Domain: vpc
+  NatGateway: 
+    Type: AWS::EC2::NatGateway 
+    Properties: 
+      AllocationId: !GetAtt EIP.AllocationId 
+      SubnetId: !Ref PublicSubnetId
+  Route: 
+    Type: AWS::EC2::Route 
+    Properties: 
+      RouteTableId: !Ref RouteTableId 
+      DestinationCidrBlock: 0.0.0.0/0 
+      NatGatewayId: !Ref NatGateway
+
+================================================================================
+ARQUIVO: Chapter07-AWSNetworkingEssentials/07-03-Route53.yaml
+================================================================================
+
+Parameters: 
+  DomainName: 
+    Description: Your domain name (example.org) 
+    Type: String
+Resources: 
+  DNSHostedZone:  
+    Type: AWS::Route53::HostedZone 
+    Properties: 
+      Name: !Ref DomainName
+  DNSRecords: 
+    Type: AWS::Route53::RecordSetGroup 
+    Properties: 
+      HostedZoneId: 
+        Ref: DNSHostedZone 
+      RecordSets: 
+      - Name: !Ref DomainName 
+        Type: A 
+        TTL: 60 
+        ResourceRecords: 
+          - "127.0.0.1" 
+      - Name: !Ref DomainName 
+        Type: MX 
+        TTL: 60 
+        ResourceRecords: 
+          - "10 smtp.example.org" 
+          - "20 smtp.example.org" 
+      - Name: !Ref DomainName 
+        Type: TXT 
+        TTL: 60 
+        ResourceRecords: 
+          - !Sub '"v=spf1 include:spf.${DomainName} ?all"'
+
+
+================================================================================
+ARQUIVO: Chapter08-AWSAccountSecurityAndIdentity/08-01-SimpleAD.yaml
+================================================================================
+
+AWSTemplateFormatVersion: '2010-09-09' 
+Parameters: 
+  FullyQualifiedName: 
+    Description: The fully qualified name for the directory
+      (e.g. megacorp.com) 
+    Type: String 
+    AllowedPattern: '^([a-zA-Z0-9]+[\\.-])+([a-zA-Z0-9])+$' 
+  Password: 
+    Description: The password for the directory Administrator 
+    Type: String 
+    NoEcho: true 
+  VpcId: 
+    Description: The ID of the VPC to deploy to 
+    Type: AWS::EC2::VPC::Id 
+  SubnetIds: 
+    Description: Subnets where the directory will be deployed to
+      (pick at least 2) 
+    Type: List<AWS::EC2::Subnet::Id> 
+  DirectorySize: 
+    Description: The size of the directory to deploy 
+    Type: String 
+    AllowedValues:  
+      - Small 
+      - Large
+Resources: 
+  ExampleDirectory: 
+    Type: AWS::DirectoryService::SimpleAD 
+    Properties:  
+      Name: !Ref FullyQualifiedName 
+      Password: !Ref Password 
+      Size: !Ref DirectorySize 
+      VpcSettings:  
+        SubnetIds:  
+          - !Select [ 0, Ref: SubnetIds ] 
+          - !Select [ 1, Ref: SubnetIds ] 
+        VpcId: !Ref VpcId
+
+
+================================================================================
+ARQUIVO: Chapter08-AWSAccountSecurityAndIdentity/08-02-InstanceRoles.yaml
+================================================================================
+
+AWSTemplateFormatVersion: '2010-09-09' 
+Resources: 
+  ExampleRole: 
+    Type: AWS::IAM::Role 
+    Properties: 
+      AssumeRolePolicyDocument: 
+        Version: "2012-10-17" 
+        Statement: 
+          - 
+            Effect: Allow 
+            Principal: 
+              Service: 
+                - ec2.amazonaws.com 
+            Action: 
+              - sts:AssumeRole 
+      ManagedPolicyArns: 
+        - arn:aws:iam::aws:policy/AmazonS3ReadOnlyAccess 
+        - arn:aws:iam::aws:policy/AmazonEC2ReadOnlyAccess 
+      Path: / 
+      Policies: 
+        - 
+          PolicyName: WriteToCloudWatchLogs 
+          PolicyDocument: 
+            Version: "2012-10-17" 
+            Statement: 
+              - 
+                Effect: Allow 
+                Action: 
+                  - logs:CreateLogGroup 
+                  - logs:CreateLogStream 
+                  - logs:PutLogEvents 
+                  - logs:DescribeLogStreams 
+                Resource: "*"
+  ExampleInstanceProfile: 
+    Type: AWS::IAM::InstanceProfile 
+    Properties: 
+      Roles: 
+        - !Ref ExampleRole 
+      Path: /
+Outputs: 
+  ExampleInstanceProfile: 
+    Value: !Ref ExampleInstanceProfile 
+  ExampleInstanceProfileArn: 
+    Value: !GetAtt ExampleInstanceProfile.Arn
+
+================================================================================
+ARQUIVO: Chapter08-AWSAccountSecurityAndIdentity/08-03-CrossAccountRoles.yaml
+================================================================================
+
+AWSTemplateFormatVersion: "2010-09-09" 
+Description: This template creates a role that can be assumed from another account.
+Parameters: 
+  SourceAccountNumber: 
+    Type: String 
+    Description: The AWS account number to grant access to assume
+      the role. 
+    AllowedPattern: "[0-9]+" 
+    MaxLength: "12" 
+    MinLength: "12"
+Resources: 
+  CrossAccountRole: 
+    Type: "AWS::IAM::Role" 
+    Properties: 
+      Path: "/" 
+      AssumeRolePolicyDocument: 
+        Version: "2012-10-17" 
+        Statement: 
+          - Sid: "" 
+            Action: "sts:AssumeRole" 
+            Effect: Allow 
+            Principal: 
+              AWS: !Sub "arn:aws:iam::${SourceAccountNumber}:root" 
+      Policies: 
+        - PolicyName: DoEverything 
+          PolicyDocument: 
+            Version: "2012-10-17" 
+            Statement: 
+              - Action: 
+                  - "*" 
+                Effect: Allow 
+                Resource: "*" 
+                Sid: DoEverything
+Outputs: 
+  RoleARN: 
+    Description: The Role ARN that can be assumed by the
+      other account. 
+    Value: !GetAtt CrossAccountRole.Arn
+
+================================================================================
+ARQUIVO: Chapter10-AdvancedAWSCloudFormation/10-01-CR-Lambda-Policy.json
+================================================================================
+
+{
+    "Version": "2012-10-17",
+    "Statement": [
+        {
+            "Effect": "Allow",
+            "Action": [
+                "logs:CreateLogGroup",
+                "logs:CreateLogStream",
+                "logs:PutLogEvents"
+            ],
+            "Resource": "arn:aws:logs:*:*:*"
+        },
+        {
+            "Effect": "Allow",
+            "Resource": [
+                "arn:aws:s3:::*",
+                "arn:aws:s3:::*/*"
+            ],
+            "Action": [
+                "s3:CreateBucket",
+                "s3:DeleteBucket",
+                "s3:PutObject",
+                "s3:DeleteObject"
+            ]
+        }
+    ]
+}
+
+
+================================================================================
+ARQUIVO: Chapter10-AdvancedAWSCloudFormation/10-03-CR-Template.yml
+================================================================================
+
+AWSTemplateFormatVersion: "2010-09-09"
+Parameters:
+    MyFunctionArn:
+      Type: String
+      Description: The ARN of the lambda function
+    MyBucketName:
+      Type: String
+      Description: The name of the bucket to create
+Resources:
+  MyCustomResource:
+      Type: Custom::CreateBucketWithData
+      Version: "1.0"
+      Properties:
+        ServiceToken: !Ref MyFunctionArn
+        BucketName: !Ref MyBucketName
+
+================================================================================
+ARQUIVO: Chapter10-AdvancedAWSCloudFormation/10-04-Macro-Lambda-Policy.json
+================================================================================
+
+{
+    "Version": "2012-10-17",
+    "Statement": [
+        {
+            "Effect": "Allow",
+            "Action": [
+                "logs:CreateLogGroup",
+                "logs:CreateLogStream",
+                "logs:PutLogEvents"
+            ],
+            "Resource": "arn:aws:logs:*:*:*"
+        },
+        {
+            "Effect": "Allow",
+            "Resource": [
+                "arn:aws:s3:::*",
+                "arn:aws:s3:::*/*"
+            ],
+            "Action": [
+                "s3:CreateBucket",
+                "s3:DeleteBucket",
+                "s3:PutObject",
+                "s3:DeleteObject"
+            ]
+        },
+        {
+            "Effect": "Allow",
+            "Resource": "*",
+            "Action": [
+                "cloudtrail:*"
+            ]
+        }
+    ]
+}
+
+================================================================================
+ARQUIVO: Chapter10-AdvancedAWSCloudFormation/10-05-Macro-Lambda-Function.py
+================================================================================
+
+"""
+Lambda Handler for the CloudTrailBucket macro.
+
+This macro transforms a resource with type "CloudTrailBucket" into 
+a bucket, a bucket policy, and a CloudTrail configuration that logs 
+activity to that bucket.
+"""
+
+def lambda_handler(event, _):
+    "Lambda handler function for the macro"
+
+    print(event)
+
+    # Get the template fragment, which is the entire 
+    # starting template
+    fragment = event['fragment']
+
+    bucket_name = None
+
+    # Look through resources to find one with type CloudTrailBucket
+    for k, r in fragment['Resources'].items():
+        if r['Type'] == 'CloudTrailBucket':
+            r['Type'] = 'AWS::S3::Bucket'
+            r['DeletionPolicy'] = 'Retain'
+            bucket_name = k
+
+    # Create the policy for the bucket
+    bucket_policy = {
+        "Type" : "AWS::S3::BucketPolicy",
+        "Properties" : {
+            "Bucket" : {"Ref" : bucket_name},
+            "PolicyDocument" : {
+                "Version": "2012-10-17",
+                "Statement": [
+                    {
+                        "Sid": "AWSCloudTrailAclCheck",
+                        "Effect": "Allow",
+                        "Principal": { 
+                            "Service":"cloudtrail.amazonaws.com"
+                        },
+                        "Action": "s3:GetBucketAcl",
+                        "Resource": { 
+                            "Fn::Join" : [
+                                "", [
+                                    "arn:aws:s3:::", {
+                                        "Ref": bucket_name
+                                    }
+                                ]
+                            ]
+                        }
+                    },
+                    {
+                        "Sid": "AWSCloudTrailWrite",
+                        "Effect": "Allow",
+                        "Principal": { 
+                            "Service":"cloudtrail.amazonaws.com"
+                            },
+                        "Action": "s3:PutObject",
+                        "Resource": { 
+                            "Fn::Join" : [
+                                "", [
+                                    "arn:aws:s3:::", {
+                                        "Ref": bucket_name
+                                    }, 
+                                    "/AWSLogs/", 
+                                    {
+                                        "Ref":"AWS::AccountId"
+                                    }, "/*"
+                                ]
+                            ]
+                        },
+                        "Condition": {
+                            "StringEquals": {
+                                "s3:x-amz-acl": "bucket-owner-full-control"
+                            }
+                        }
+                    }
+                ]
+            }
+        }
+    }
+
+    if bucket_name:
+        # Add the policy to the fragment
+        fragment['Resources'][bucket_name + 'BucketPolicy'] = bucket_policy
+
+        # Create the trail and add it to the fragment
+        trail = {
+            'DependsOn' : [bucket_name + 'BucketPolicy'],
+            'Type' : 'AWS::CloudTrail::Trail',
+            'Properties' : {
+                'S3BucketName' : {'Ref': bucket_name},
+                'IsLogging' : True
+            }
+        }
+        fragment['Resources'][bucket_name + 'Trail'] = trail
+
+    # Return the transformed fragment
+    return {
+        "requestId": event["requestId"],
+        "status": "success",
+        "fragment": fragment,
+    }
+    
+
+================================================================================
+ARQUIVO: Chapter10-AdvancedAWSCloudFormation/10-06-Macro-Template.yml
+================================================================================
+
+AWSTemplateFormatVersion: "2010-09-09"
+Description: "This template creates the macro"
+Parameters:
+  FunctionArn:
+    Type: String
+Resources:
+  CloudTrailBucketMacro:
+    Type: AWS::CloudFormation::Macro
+    Properties:
+      Name: CloudTrailBucket
+      FunctionName: !Ref FunctionArn
+
+================================================================================
+ARQUIVO: Chapter10-AdvancedAWSCloudFormation/10-07-Macro-Bucket.yml
+================================================================================
+
+AWSTemplateFormatVersion: "2010-09-09"
+Transform: CloudTrailBucket
+Description: "This template will be transformed by the macro"
+Resources:
+  MyCloudTrailBucket:
+    Type: CloudTrailBucket
+
+================================================================================
+ARQUIVO: Chapter10-AdvancedAWSCloudFormation/10-08-Mapping Template.yml
+================================================================================
+
+AWSTemplateFormatVersion: "2010-09-09" 
+Description: Demonstrate CloudFormation Mappings
+Parameters:
+  OperatingSystem: 
+    Description: The operating system to run for the instance
+    Type: String 
+    Default: Linux 
+    AllowedValues: 
+      - Linux 
+      - Windows 
+    ConstraintDescription: Must be Linux or Windows
+Mappings: 
+  RegionMap: 
+    us-east-1: 
+      Linux: ami-035be7bafff33b6b6
+      Windows: ami-0df43b4f8a07c7c14
+    us-west-1: 
+      Linux: ami-0799ad445b5727125 
+      Windows: ami-06b499097655a3ab5
+Resources:
+  MyEC2Instance:
+    Type: AWS::EC2::Instance
+    Properties:
+      InstanceType: t2.micro
+      ImageId: 
+        !FindInMap 
+          - RegionMap
+          - !Ref "AWS::Region"
+          - !Ref OperatingSystem 
+
+
+================================================================================
+ARQUIVO: Chapter10-AdvancedAWSCloudFormation/10-09-StackSet-Template.yml
+================================================================================
+
+AWSTemplateFormatVersion: '2010-09-09'
+Description: Deploys required roles for Stack Sets
+Resources:
+    AWSCloudFormationStackSetAdministrationRole:
+        Type: AWS::CloudFormation::Stack
+        Properties:
+            TemplateURL: https://s3.amazonaws.com/cloudformation-stackset-sample-templates-us-east-1/AWSCloudFormationStackSetAdministrationRole.yml 
+            TimeoutInMinutes: '3'
+    AWSCloudFormationStackSetExecutionRole:
+        Type: AWS::CloudFormation::Stack
+        Properties:
+            TemplateURL: https://s3.amazonaws.com/cloudformation-stackset-sample-templates-us-east-1/AWSCloudFormationStackSetExecutionRole.yml 
+            TimeoutInMinutes: '3'
+            Parameters:
+                AdministratorAccountId : !Ref "AWS::AccountId"
+
+================================================================================
+ARQUIVO: Chapter10-AdvancedAWSCloudFormation/10-10-Drift-Template.yml
+================================================================================
+
+AWSTemplateFormatVersion: "2010-09-09"
+Resources: 
+  SimpleDynamoDBTable: 
+    Type: AWS::DynamoDB::Table
+    Properties: 
+      AttributeDefinitions: 
+        - 
+          AttributeName: "Id"
+          AttributeType: "S"
+      KeySchema: 
+        - 
+          AttributeName: "Id"
+          KeyType: "HASH"
+      BillingMode: PAY_PER_REQUEST
+Outputs:
+  TableName:
+    Description: Drift Detection Example Table
+    Value: !Ref SimpleDynamoDBTable
+
+================================================================================
+ARQUIVO: Chapter10-AdvancedAWSCloudFormation/10-11-Drift-Template-Attempt.yml
+================================================================================
+
+AWSTemplateFormatVersion: "2010-09-09"
+Resources: 
+ SimpleDynamoDBTable: 
+    Type: AWS::DynamoDB::Table
+    Properties: 
+      AttributeDefinitions: 
+        - 
+          AttributeName: "Id"
+          AttributeType: "S"
+        - AttributeName: "Name"
+          AttributeType: "S"
+      KeySchema: 
+        - 
+          AttributeName: "Id"
+          KeyType: "HASH"
+      BillingMode: PAY_PER_REQUEST
+      GlobalSecondaryIndexes: 
+        - 
+          IndexName: "Name-index"
+          KeySchema: 
+            - 
+              AttributeName: "Name"
+              KeyType: "HASH"
+          Projection: 
+            ProjectionType: "ALL"
+Outputs:
+  TableName:
+    Description: Drift Detection Example Table
+    Value: !Ref SimpleDynamoDBTable
+
+================================================================================
+ARQUIVO: Chapter13-PartnerAppendix/13-01-Hashi.json
+================================================================================
+
+{
+    "builders": [
+        {
+            "type": "amazon-ebs",
+            "instance_type": "t2.micro",
+            "region": "us-east-1",
+            "source_ami": "ami-9be6f38c",
+            "ssh_username": "ec2-user",
+            "ami_name": "aws-linux-apache {{timestamp}}"
+        }
+    ],
+    "provisioners": [
+        {
+            "type": "shell",
+            "inline": [
+                "sudo yum install -y httpd",
+                "sudo chkconfig httpd on"
+            ]
+        }
+    ]
+}
+
+================================================================================
+ARQUIVO: README.md
+================================================================================
+
+# AWS SysOps Cookbook - Second Edition
+
+<a href="https://www.packtpub.com/cloud-networking/aws-administration-cookbook-second-edition#utm_source=github&utm_medium=repository&utm_campaign=9781838550189"><img src="https://www.packtpub.com/media/catalog/product/cache/e4d64343b1bc593f1c5348fe05efa4a6/9/7/9781838550189-original.jpeg" alt="AWS SysOps Cookbook - Second Edition" height="256px" align="right"></a>
+
+This is the code repository for [AWS SysOps Cookbook - Second Edition](https://www.packtpub.com/cloud-networking/aws-administration-cookbook-second-edition#utm_source=github&utm_medium=repository&utm_campaign=9781838550189), published by Packt.
+
+**Practical recipes to build, automate, and manage your AWS-based cloud environments**
+
+## What is this book about?
+AWS is an on-demand remote computing service providing cloud infrastructure over the internet with storage, bandwidth, and customized support for APIs. This updated second edition will help you implement these services and efficiently administer your AWS environment.
+
+You will start with the AWS fundamentals and then understand how to manage multiple accounts before setting up consolidated billing. The book will assist you in setting up reliable and fast hosting for static websites, sharing data between running instances and backing up data for compliance. By understanding how to use compute service, you will also discover how to achieve quick and consistent instance provisioning. You’ll then learn to provision storage volumes and autoscale an app server. Next, you’ll explore serverless development with AWS Lambda, and gain insights into using networking and database services such as Amazon Neptune. The later chapters will focus on management tools like AWS CloudFormation, and how to secure your cloud resources and estimate costs for your infrastructure. Finally, you’ll use the AWS well-architected framework to conduct a technology baseline review self-assessment and identify critical areas for improvement in the management and operation of your cloud-based workloads.
+
+This book covers the following exciting features:
+* Explore AWS Cloud functionalities through a recipe-based approach
+* Get to grips with a variety of techniques for automating your infrastructure
+* Discover industry-proven best practices for architecting reliable and efficient workloads
+
+If you feel this book is for you, get your [copy](https://www.amazon.com/dp/1838550186) today!
+
+<a href="https://www.packtpub.com/?utm_source=github&utm_medium=banner&utm_campaign=GitHubBanner"><img src="https://raw.githubusercontent.com/PacktPublishing/GitHub/master/GitHub.png" alt="https://www.packtpub.com/" border="5" /></a>
+
+## Instructions and Navigations
+All of the code is organized into folders. For example, Chapter02.
+
+The code will look like the following:
+```
+Resources:
+ ExampleEC2Instance:
+ Type: AWS:EC2::Instance
+```
+
+**Following is what you need for this book:**
+If you are an administrator, DevOps engineer, or an IT professional interested in exploring administrative tasks on the AWS Cloud, then this book is for you. Familiarity with cloud computing platforms and some understanding of virtualization, networking, and other administration-related tasks is assumed.
+
+With the following software and hardware list you can run all code files present in the book.(Chapter 1-12, and Appendix)
+
+### Software and Hardware List
+
+| Chapter  | Software required                   | OS required                        |
+| -------- | ------------------------------------| -----------------------------------|
+| 1-12, Appendix        | AWS subscription with full administrative access, AWS CLI                     | Windows, macOS, and Linux (Any) |
+
+We also provide a PDF file that has color images of the screenshots/diagrams used in this book. [Click here to download it](https://static.packt-cdn.com/downloads/9781838550189_ColorImages.pdf).
+
+
+### Related products <Other books you may enjoy>
+* AWS Certified Developer - Associate Guide - Second Edition [[Packt]](https://www.packtpub.com/virtualization-and-cloud/aws-certified-developer-associate-guide-second-edition#utm_source=github&utm_medium=repository&utm_campaign=9781789617313) [[Amazon]](https://www.amazon.com/dp/1789617316)
+
+* AWS for Administrators [Video] [[Packt]](https://www.packtpub.com/virtualization-and-cloud/aws-administrators-video#utm_source=github&utm_medium=repository&utm_campaign=9781786463197)
+
+## Get to Know the Authors
+**Eric Z. Beard**
+, a former United States Marine, has nearly two decades of experience in
+technology, leading diverse DevOps and solutions architecture teams. Eric is currently a
+manager at Amazon Web Services in Seattle, Washington, and holds nine AWS
+certifications.
+
+**Rowan Udell**
+has been working in development and operations for 15 years. His travels
+have seen him work in start-ups and enterprises in the finance, education, and web
+industries in both Australia and Canada. He currently works as a Technical Director at
+Versent, an AWS Premier Consulting Partner, working with teams building cloud-native
+products on AWS. He specializes in serverless applications and architectures on AWS, and
+contributes actively in the AWS and serverless communities.
+
+**Lucas Chan**
+has been working in tech since 1995 in a variety of development, systems
+admin, and DevOps roles. He is currently a senior consultant and engineer at Versent and
+was a technical director at Stax. He's been running production workloads on AWS for over
+10 years. He's also a member of the APAC AWS warriors program and holds all five of the
+available AWS certifications.
+
+## Other books by the authors
+* [AWS Administration Cookbook](https://www.packtpub.com/virtualization-and-cloud/aws-administration-cookbook#utm_source=github&utm_medium=repository&utm_campaign=9781787127630)
+
+
+### Suggestions and Feedback
+[Click here](https://docs.google.com/forms/d/e/1FAIpQLSdy7dATC6QmEL81FIUuymZ0Wy9vH1jHkvpY57OiMeKGqib_Ow/viewform) if you have any feedback or suggestions.
+
+
+
+
