@@ -127,27 +127,75 @@ def selecionar_arquivo_unificado(
       indice = int(escolha) - 1
       if 0 <= indice < len(arquivos):
         selecionado = arquivos[indice]
+        
+def selecionar_arquivo_unificado(
+    base_dir: Path,
+    pasta_unificados: Path | None = None,
+    pasta_questionarios: Path | None = None,
+) -> list[dict[str, str]] | None:
+  origem_dir = pasta_unificados or _resolver_pasta_unificados(base_dir)
+  destino_dir = pasta_questionarios or (base_dir / "questos-projetos")
+
+  if not origem_dir.exists() or not origem_dir.is_dir():
+    print(f"Pasta de arquivos unificados não encontrada: {origem_dir.resolve()}")
+    return None
+
+  arquivos = sorted(
+      (
+          p
+          for p in origem_dir.iterdir()
+          if p.is_file() and not p.name.startswith(".")
+      ),
+      key=lambda p: p.name.lower(),
+  )
+
+  if not arquivos:
+    print(f"Nenhum arquivo encontrado em: {origem_dir.resolve()}")
+    return None
+
+  print(f"\nArquivos unificados disponíveis em {origem_dir}:")
+  print("0 - Todos os arquivos")
+  for idx, arq in enumerate(arquivos, start=1):
+    print(f"{idx} - {arq.name}")
+
+  while True:
+    escolha = (
+        input(
+            "Digite 0 para todos, o número/nome do arquivo (ou 'c' para"
+            " cancelar): "
+        )
+        .strip()
+        .lower()
+    )
+    if escolha == "c":
+      return None
+
+    selecionados: list[Path] = []
+    if escolha in {"0", "todos", "all"}:
+      selecionados = arquivos
+    elif escolha.isdigit():
+      indice = int(escolha) - 1
+      if 0 <= indice < len(arquivos):
+        selecionados = [arquivos[indice]]
     else:
-      escolha_lower = escolha.lower()
       for arq in arquivos:
-        if (
-            arq.name.lower() == escolha_lower
-            or arq.stem.lower() == escolha_lower
-        ):
-          selecionado = arq
+        if arq.name.lower() == escolha or arq.stem.lower() == escolha:
+          selecionados = [arq]
           break
 
-    if selecionado is not None:
-      caminho_saida = destino_dir / f"{selecionado.stem}_questionario.txt"
-      return {
-          "arquivo": selecionado.name,
-          "entrada": str(selecionado.resolve()),
-          "nome_saida": caminho_saida.name,
-          "saida": str(caminho_saida.resolve()),
-      }
+    if selecionados:
+      itens: list[dict[str, str]] = []
+      for arq in selecionados:
+        caminho_saida = destino_dir / f"{arq.stem}_questionario.txt"
+        itens.append({
+            "arquivo": arq.name,
+            "entrada": str(arq.resolve()),
+            "nome_saida": caminho_saida.name,
+            "saida": str(caminho_saida.resolve()),
+        })
+      return itens
 
     print("Seleção inválida. Tente novamente.")
-
 
 def fatiar_arquivo_unificado(
     conteudo: str,
