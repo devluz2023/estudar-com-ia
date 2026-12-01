@@ -25,3 +25,14 @@ otimizao
 gestao de probglema
 gestao de incidade
 aleatoridade
+
+to do
+baixar os pds e classificar
+opcao fluxo completo
+edital
+mais de um e todos gerar audio
+mais de um e todos gerar questionario e automatizar quando nao tiver pdf
+mais de um e todos para upload dos arquivos no drive
+gerar audio individual com opcao de selecionar homem ou nulher
+opcao enviar whatsapp
+remover questionario apos gerar podcast

@@ -18,7 +18,7 @@ from gerador_questionario import (
 )
 from prompt import prompt
 from unificador import selecionar_origem_unificacao, unificar_arquivos
-
+from upload_drive import enviar_audios_gerados_para_drive
 
 def configurar_logs(base_dir: Path) -> None:
   logger = logging.getLogger("automacao")
@@ -140,65 +140,98 @@ def main() -> None:
           "Iniciando seleção de PDF na pasta: %s",
           pasta_ebooks.resolve(),
       )
-      pdf_escolhido = selecionar_pdf_ebooks(
+      pdfs_escolhidos = selecionar_pdf_ebooks(
           base_dir=base_dir,
           pasta_pdf=pasta_ebooks,
       )
-      if pdf_escolhido is None:
-        logger.warning("Seleção de PDF cancelada pelo usuário.")
+      if not pdfs_escolhidos:
+        logger.warning("Nenhum PDF foi selecionado.")
         print("Operação cancelada.")
         continue
 
+      for pdf_escolhido in pdfs_escolhidos:
+        logger.info(
+            "Extraindo repositório do PDF: %s",
+            pdf_escolhido.resolve(),
+        )
+        try:
+          repos = listar_repositorios_ebooks(
+              pasta_ebooks=pdf_escolhido.parent,
+              arquivo_pdf=pdf_escolhido,
+              pasta_modelos_locais=base_dir / "modelos_locais",
+          )
+          print("\nRepositórios identificados:")
+          if repos:
+            for repo in repos:
+              print(repo)
+
+            baixados = baixar_repositorios_para_pasta(
+                repos=repos,
+                pasta_destino=pasta_codigo_fonte,
+            )
+            print("\nRepositórios salvos em codigo-fonte-projetos:")
+            for caminho_repo in baixados:
+              print(f"- {caminho_repo.resolve()}")
+          else:
+            print(
+                f"\nNão foi encontrado nenhum repositório no PDF"
+                f" '{pdf_escolhido.name}'."
+            )
+            resposta = (
+                input(
+                    "Deseja gerar o questionário em cima desse PDF? (s/n): "
+                )
+                .strip()
+                .lower()
+            )
+            if resposta in {"s", "sim", "y", "yes"}:
+              logger.info(
+                  "Gerando questionário a partir do PDF sem repositório: %s",
+                  pdf_escolhido.resolve(),
+              )
+              caminho_q = gerar_questionario_de_pdf(
+                  caminho_pdf=pdf_escolhido,
+                  pasta_questionarios=base_dir / "questos-projetos",
+              )
+              print(f"\nQuestionário salvo em: {caminho_q.resolve()}")
+            else:
+              print("Geração de questionário a partir do PDF ignorada.")
+        except Exception:
+          logger.exception(
+              "Falha ao identificar ou baixar repositórios do PDF '%s'.",
+              pdf_escolhido.name,
+            )
+          print(
+              "Erro ao identificar ou baixar repositórios. Veja os detalhes acima"
+              " ou em logs/app.log."
+            )
+
+
+    elif opcao in {"7", "enviar_drive"}:
       logger.info(
-          "Extraindo repositório do PDF: %s",
-          pdf_escolhido.resolve(),
+          "Iniciando envio de áudios de '%s' para a pasta 'perugntas_tecncias'"
+          " no Google Drive.",
+          pasta_audios.resolve(),
       )
       try:
-        repos = listar_repositorios_ebooks(
-            pasta_ebooks=pdf_escolhido.parent,
-            arquivo_pdf=pdf_escolhido,
-            pasta_modelos_locais=base_dir / "modelos_locais",
+        enviados = enviar_audios_gerados_para_drive(
+            pasta_audios=pasta_audios,
+            nome_pasta_drive="perugntas_tecncias",
+            base_dir=base_dir,
         )
-        print("\nRepositórios identificados:")
-        if repos:
-          for repo in repos:
-            print(repo)
-
-          baixados = baixar_repositorios_para_pasta(
-              repos=repos,
-              pasta_destino=pasta_codigo_fonte,
-          )
-          print("\nRepositórios salvos em codigo-fonte-projetos:")
-          for caminho_repo in baixados:
-            print(f"- {caminho_repo.resolve()}")
-        else:
+        if enviados:
           print(
-              f"\nNão foi encontrado nenhum repositório no PDF"
-              f" '{pdf_escolhido.name}'."
+              "\nÁudios enviados com sucesso para 'perugntas_tecncias' no"
+              " Google Drive:"
           )
-          resposta = (
-              input(
-                  "Deseja gerar o questionário em cima desse PDF? (s/n): "
-              )
-              .strip()
-              .lower()
-          )
-          if resposta in {"s", "sim", "y", "yes"}:
-            logger.info(
-                "Gerando questionário a partir do PDF sem repositório: %s",
-                pdf_escolhido.resolve(),
-            )
-            caminho_q = gerar_questionario_de_pdf(
-                caminho_pdf=pdf_escolhido,
-                pasta_questionarios=base_dir / "questos-projetos",
-            )
-            print(f"\nQuestionário salvo em: {caminho_q.resolve()}")
-          else:
-            print("Geração de questionário a partir do PDF ignorada.")
+          for nome_audio in enviados:
+            print(f"- {nome_audio}")
+        else:
+          print("\nNenhum áudio encontrado em audios_gerados para enviar.")
       except Exception:
-        logger.exception("Falha ao identificar ou baixar repositórios do PDF.")
+        logger.exception("Falha ao enviar áudios para o Google Drive.")
         print(
-            "Erro ao identificar ou baixar repositórios. Veja os detalhes acima"
+            "Erro ao enviar áudios para o Google Drive. Veja os detalhes acima"
             " ou em logs/app.log."
         )
     else:

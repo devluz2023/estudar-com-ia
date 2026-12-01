@@ -40,3 +40,5 @@ ENV/
 /audios_gerados/
 /questos-projetos/
 /provas/
+credentials.json
+token.json

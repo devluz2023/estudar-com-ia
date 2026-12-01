@@ -61,50 +61,88 @@ def _listar_pdfs(pasta_alvo: Path) -> list[Path]:
       ),
       key=lambda p: p.name.lower(),
   )
+def _parsear_selecao_pdfs(escolha: str, total: int) -> list[int]:
+  """Converte '11, 12, 13, 14' ou '11-14' em índices base-0 validados."""
+  indices: list[int] = []
+  vistos: set[int] = set()
+  partes = [p.strip() for p in re.split(r"[,\s]+", escolha.strip()) if p.strip()]
+  if not partes:
+    return []
+
+  for parte in partes:
+    if "-" in parte:
+      pedacos = parte.split("-", 1)
+      if pedacos[0].isdigit() and pedacos[1].isdigit():
+        ini = int(pedacos[0])
+        fim = int(pedacos[1])
+        if ini < 1 or fim > total or ini > fim:
+          return []
+        for num in range(ini, fim + 1):
+          idx = num - 1
+          if idx not in vistos:
+            vistos.add(idx)
+            indices.append(idx)
+      else:
+        return []
+    elif parte.isdigit():
+      num = int(parte)
+      if num < 1 or num > total:
+        return []
+      idx = num - 1
+      if idx not in vistos:
+        vistos.add(idx)
+        indices.append(idx)
+    else:
+      return []
+
+  return indices
 
 
 def selecionar_pdf_ebooks(
     base_dir: Path,
     pasta_pdf: Path | None = None,
-) -> Path | None:
-  """Lista os PDFs disponíveis e pergunta de qual deles extrair o repositório."""
+) -> list[Path]:
+  """Lista os PDFs disponíveis e permite selecionar vários ('11, 12, 13, 14') ou 'todos'."""
   pasta_alvo = _resolver_pasta_pdf(base_dir, pasta_pdf)
   if not pasta_alvo.exists() or not pasta_alvo.is_dir():
     print(f"Pasta de PDFs não encontrada: {pasta_alvo.resolve()}")
-    return None
+    return []
 
   pdfs = _listar_pdfs(pasta_alvo)
   if not pdfs:
     print(f"Nenhum arquivo PDF encontrado em: {pasta_alvo.resolve()}")
-    return None
+    return []
 
   print(f"\nPDFs encontrados em {pasta_alvo}:")
+  print("0 - Todos os PDFs")
   for idx, arq in enumerate(pdfs, start=1):
     print(f"{idx} - {arq.name}")
 
   while True:
-    escolha = input(
-        "De qual PDF você quer extrair o link e o repositório? (número, nome"
-        " ou 'c' para cancelar): "
-    ).strip()
-    if escolha.lower() == "c":
-      return None
+    escolha = (
+        input(
+            "De qual(is) PDF(s) você quer extrair o link e o repositório?"
+            " (ex.: 11, 12, 13, 14 | 11-14 | todos | 0 | nome ou 'c' para"
+            " cancelar): "
+        )
+        .strip()
+        .lower()
+    )
+    if escolha == "c":
+      return []
 
-    if escolha.isdigit():
-      indice = int(escolha) - 1
-      if 0 <= indice < len(pdfs):
-        return pdfs[indice]
-    else:
-      escolha_lower = escolha.lower()
-      for arq in pdfs:
-        if (
-            arq.name.lower() == escolha_lower
-            or arq.stem.lower() == escolha_lower
-        ):
-          return arq
+    if escolha in {"0", "todos", "all"}:
+      return pdfs
+
+    indices = _parsear_selecao_pdfs(escolha, len(pdfs))
+    if indices:
+      return [pdfs[i] for i in indices]
+
+    for arq in pdfs:
+      if arq.name.lower() == escolha or arq.stem.lower() == escolha:
+        return [arq]
 
     print("Seleção inválida. Tente novamente.")
-
 
 def _resolver_fonte_modelo(
     modelo_id: str,
@@ -361,8 +399,8 @@ if __name__ == "__main__":
       format="%(asctime)s | %(levelname)-8s | %(message)s",
   )
   base_dir = Path(__file__).resolve().parent.parent
-  pdf_escolhido = selecionar_pdf_ebooks(base_dir)
-  if pdf_escolhido is not None:
+  pdfs_escolhidos = selecionar_pdf_ebooks(base_dir)
+  for pdf_escolhido in pdfs_escolhidos:
     repos = listar_repositorios_ebooks(
         pasta_ebooks=pdf_escolhido.parent,
         arquivo_pdf=pdf_escolhido,
